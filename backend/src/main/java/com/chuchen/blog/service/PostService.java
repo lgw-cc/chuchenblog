@@ -269,6 +269,41 @@ public class PostService {
         return Result.success();
     }
 
+    public Result<Page<Post>> searchByKeyword(String keyword, Integer pageNum, Integer pageSize) {
+        Page<Post> page = new Page<>(pageNum == null ? 1 : pageNum, pageSize == null ? 10 : pageSize);
+        LambdaQueryWrapper<Post> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Post::getStatus, 1)
+                .and(w -> w.like(Post::getTitle, keyword).or().like(Post::getContent, keyword))
+                .orderByDesc(Post::getCreateTime);
+        Page<Post> result = postMapper.selectPage(page, queryWrapper);
+
+        for (Post post : result.getRecords()) {
+            if (post.getUserId() != null) {
+                User user = userMapper.selectById(post.getUserId());
+                if (user != null) {
+                    post.setAuthorName(user.getNickname());
+                }
+            }
+            Long count = commentMapper.countByArticleId(post.getId());
+            post.setCommentCount(count != null ? count.intValue() : 0);
+        }
+
+        return Result.success(result);
+    }
+
+    public Result<List<Post>> getArchive() {
+        LambdaQueryWrapper<Post> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Post::getStatus, 1)
+                .orderByDesc(Post::getCreateTime);
+        List<Post> posts = postMapper.selectList(queryWrapper);
+        for (Post post : posts) {
+            post.setContent(null);
+            post.setCoverImage(null);
+            post.setSummary(null);
+        }
+        return Result.success(posts);
+    }
+
     public Result<List<Post>> getUserPosts(Long userId) {
         List<Post> posts = postMapper.selectList(new LambdaQueryWrapper<Post>()
                 .eq(Post::getUserId, userId)

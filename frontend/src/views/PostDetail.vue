@@ -137,7 +137,7 @@
                     />
                     <span class="text-sm text-gray-600">匿名评论</span>
                   </label>
-                  <label class="flex items-center gap-2 cursor-pointer">
+                  <label v-if="!authStore.isAdmin" class="flex items-center gap-2 cursor-pointer">
                     <input
                       v-model="commentForm.notifyAuthor"
                       type="checkbox"
@@ -270,7 +270,7 @@ const commentForm = reactive({
   nickname: '',
   email: '',
   isAnonymous: false,
-  notifyAuthor: false
+  notifyAuthor: true
 })
 
 const showToast = ref(false)

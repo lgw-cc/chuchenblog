@@ -1,95 +1,135 @@
 <template>
-  <div class="space-y-6">
-    <h1 class="text-2xl font-bold text-gray-800">个人设置</h1>
-
-    <div class="bg-white rounded-lg shadow">
-      <div class="p-6 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-800">个人资料</h2>
-      </div>
-      <div class="p-6">
-        <div class="flex items-center mb-6">
-          <div class="relative">
-            <img
-              :src="profile.avatar || defaultAvatar"
-              alt="头像"
-              class="w-24 h-24 rounded-full object-cover border-2 border-gray-200"
-              @error="handleImageError"
-            />
-            <input
-              type="file"
-              accept="image/*"
-              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              @change="handleAvatarUpload"
-            />
-            <div class="absolute bottom-0 right-0 bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm">
-              更换
-            </div>
-          </div>
-          <div class="ml-6">
-            <h3 class="text-xl font-bold text-gray-800">{{ profile.nickname || username }}</h3>
-            <p class="text-gray-500">{{ role }}</p>
-          </div>
-        </div>
-
-        <el-form label-width="120px">
-          <el-form-item label="登录账号">
-            <el-input v-model="profile.username" disabled />
-          </el-form-item>
-          <el-form-item label="昵称">
-            <el-input v-model="profile.nickname" placeholder="请输入昵称" />
-          </el-form-item>
-          <el-form-item label="邮箱">
-            <el-input v-model="profile.email" placeholder="请输入邮箱" />
-          </el-form-item>
-          <el-form-item label="个人简介">
-            <el-input
-              v-model="profile.bio"
-              type="textarea"
-              rows="3"
-              placeholder="请输入个人简介"
-            />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="saveProfile" :loading="loading">保存信息</el-button>
-          </el-form-item>
-        </el-form>
+  <div class="profile-page">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">个人设置</h1>
+        <p class="page-subtitle">管理你的个人信息和偏好</p>
       </div>
     </div>
 
-    <div class="bg-white rounded-lg shadow">
-      <div class="p-6 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-800">个人标签管理</h2>
-        <p class="text-sm text-gray-500 mt-1">这些标签将显示在首页侧边栏的"标签云"中，代表您的技术栈或兴趣</p>
+    <!-- 个人资料 -->
+    <div class="settings-card">
+      <div class="settings-card__header">
+        <div class="settings-card__icon settings-card__icon--blue">
+          <el-icon :size="18"><User /></el-icon>
+        </div>
+        <div>
+          <h2 class="settings-card__title">个人资料</h2>
+          <p class="settings-card__desc">管理你的头像和基本信息</p>
+        </div>
       </div>
-      <div class="p-6">
-        <div class="mb-4">
-          <el-input
-            v-model="newTag"
-            placeholder="输入标签后点击添加"
-            class="mb-2"
-            @keyup.enter="addTag"
-          >
-            <template #append>
-              <el-button @click="addTag" :disabled="!newTag.trim()">添加标签</el-button>
-            </template>
-          </el-input>
+      <div class="settings-card__body">
+        <!-- 头像区域 -->
+        <div class="profile-avatar-section">
+          <div class="avatar-wrapper">
+            <img
+              :src="profile.avatar || defaultAvatar"
+              alt="头像"
+              class="avatar-wrapper__img"
+              @error="handleImageError"
+            />
+            <label class="avatar-wrapper__overlay">
+              <input
+                type="file"
+                accept="image/*"
+                class="avatar-wrapper__input"
+                @change="handleAvatarUpload"
+              />
+              <span class="avatar-wrapper__text">更换</span>
+            </label>
+          </div>
+          <div class="profile-info">
+            <h3 class="profile-info__name">{{ profile.nickname || username }}</h3>
+            <p class="profile-info__role">{{ role }}</p>
+          </div>
         </div>
 
-        <div class="tag-container">
-          <el-tag
+        <!-- 表单 -->
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">登录账号</label>
+            <input
+              :value="profile.username"
+              type="text"
+              class="form-input form-input--disabled"
+              disabled
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">昵称</label>
+            <input
+              v-model="profile.nickname"
+              type="text"
+              class="form-input"
+              placeholder="请输入昵称"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">邮箱</label>
+            <input
+              v-model="profile.email"
+              type="email"
+              class="form-input"
+              placeholder="请输入邮箱"
+            />
+          </div>
+          <div class="form-group form-group--full">
+            <label class="form-label">个人简介</label>
+            <textarea
+              v-model="profile.bio"
+              class="form-textarea"
+              rows="3"
+              placeholder="介绍一下自己..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn--primary" @click="saveProfile" :disabled="loading">
+            {{ loading ? '保存中...' : '保存信息' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 个人标签 -->
+    <div class="settings-card">
+      <div class="settings-card__header">
+        <div class="settings-card__icon settings-card__icon--violet">
+          <el-icon :size="18"><Collection /></el-icon>
+        </div>
+        <div>
+          <h2 class="settings-card__title">个人标签</h2>
+          <p class="settings-card__desc">这些标签将显示在首页侧边栏的"标签云"中</p>
+        </div>
+      </div>
+      <div class="settings-card__body">
+        <!-- 输入区域 -->
+        <div class="tag-input-row">
+          <input
+            v-model="newTag"
+            type="text"
+            class="form-input"
+            placeholder="输入标签后点击添加"
+            @keyup.enter="addTag"
+          />
+          <button class="btn btn--primary" @click="addTag" :disabled="!newTag.trim()">添加</button>
+        </div>
+
+        <!-- 标签列表 -->
+        <div class="tag-list">
+          <div
             v-for="(tag, index) in profile.tags"
             :key="index"
-            class="mr-2 mb-2"
-            closable
-            @close="removeTag(index)"
+            class="tag-item"
           >
-            {{ tag }}
-          </el-tag>
-          <span v-if="profile.tags.length === 0" class="text-gray-400 text-sm">暂无标签</span>
-        </div>
-
-        <div class="mt-4">
-          <el-button type="info" @click="addTag" :disabled="!newTag.trim()">添加标签</el-button>
+            <span class="tag-item__text">{{ tag }}</span>
+            <button class="tag-item__remove" @click="removeTag(index)" title="移除">
+              <el-icon :size="12"><Close /></el-icon>
+            </button>
+          </div>
+          <p v-if="profile.tags.length === 0" class="tag-empty">暂无标签，添加一个吧</p>
         </div>
       </div>
     </div>
@@ -99,6 +139,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { User, Collection, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const username = ref('')
@@ -128,7 +169,9 @@ const fetchProfile = async () => {
     const res = await request.get('/admin/profile')
     profile.value = res.data
     if (res.data.tags) {
-      profile.value.tags = Array.isArray(res.data.tags) ? res.data.tags : res.data.tags.split(',').map(t => t.trim()).filter(t => t)
+      profile.value.tags = Array.isArray(res.data.tags)
+        ? res.data.tags
+        : res.data.tags.split(',').map(t => t.trim()).filter(t => t)
     } else {
       profile.value.tags = []
     }
@@ -189,33 +232,339 @@ const removeTag = (index) => {
 </script>
 
 <style scoped>
-.tag-container {
+/* 页面结构 */
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.page-header {
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+/* 设置卡片 */
+.settings-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.settings-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.settings-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-card__icon--blue {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.settings-card__icon--violet {
+  background: #f5f3ff;
+  color: #8b5cf6;
+}
+
+.settings-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.settings-card__desc {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 1px;
+}
+
+.settings-card__body {
+  padding: 24px;
+}
+
+/* 头像区域 */
+.profile-avatar-section {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.avatar-wrapper {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.avatar-wrapper__img {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #f0f0f0;
+}
+
+.avatar-wrapper__overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.avatar-wrapper:hover .avatar-wrapper__overlay {
+  opacity: 1;
+}
+
+.avatar-wrapper__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-wrapper__text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+  z-index: 1;
+}
+
+.profile-info__name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.profile-info__role {
+  font-size: 13px;
+  color: #9ca3af;
+  margin-top: 2px;
+  text-transform: capitalize;
+}
+
+/* 表单网格 */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-group--full {
+  grid-column: 1 / -1;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #111827;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: #9ca3af;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+}
+
+.form-input--disabled {
+  background: #f9fafb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-actions {
+  padding-top: 8px;
+}
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn--primary {
+  background: #111827;
+  color: #ffffff;
+}
+
+.btn--primary:hover {
+  background: #374151;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 标签输入 */
+.tag-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tag-input-row .form-input {
+  flex: 1;
+}
+
+/* 标签列表 */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   min-height: 40px;
-  padding: 8px;
-  background-color: #f5f7fa;
-  border-radius: 4px;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #374151;
+  transition: all 0.15s;
+}
+
+.tag-item:hover {
+  border-color: #d1d5db;
+}
+
+.tag-item__text {
+  line-height: 1;
+}
+
+.tag-item__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.15s;
+  padding: 0;
+}
+
+.tag-item__remove:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.tag-empty {
+  font-size: 13px;
+  color: #9ca3af;
+  padding: 4px 0;
 }
 
 /* 移动端适配 */
 @media (max-width: 768px) {
-  .flex.items-center.mb-6 {
+  .profile-page {
+    max-width: 100%;
+  }
+
+  .profile-avatar-section {
     flex-direction: column;
     text-align: center;
   }
 
-  .ml-6 {
-    margin-left: 0;
-    margin-top: 16px;
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 
-  .el-form {
-    label-width: 80px !important;
+  .tag-input-row {
+    flex-direction: column;
   }
-}
 
-@media (max-width: 480px) {
-  .el-form {
-    label-width: 70px !important;
+  .settings-card__header {
+    padding: 16px 18px;
+  }
+
+  .settings-card__body {
+    padding: 18px;
   }
 }
 </style>

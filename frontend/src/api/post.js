@@ -4,6 +4,14 @@ export function getPosts(params) {
   return request.get('/posts', { params })
 }
 
+export function searchPosts(params) {
+  return request.get('/posts/search', { params })
+}
+
+export function getArchive() {
+  return request.get('/posts/archive')
+}
+
 export function getPostById(id) {
   return request.get(`/posts/${id}`)
 }

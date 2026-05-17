@@ -5,6 +5,7 @@ import com.chuchen.blog.entity.FriendLink;
 import com.chuchen.blog.service.FriendLinkService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -40,6 +41,7 @@ public class FriendLinkController {
     /**
      * 获取所有友链（管理员管理用）
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin")
     public Result<List<FriendLink>> getAllLinks() {
         log.info("【FriendLinkController】获取所有友链（管理员）");
@@ -82,6 +84,7 @@ public class FriendLinkController {
     /**
      * 更新友链状态
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestBody FriendLink request) {
         log.info("【FriendLinkController】更新友链状态 - ID: {}, 状态: {}", id, request.getStatus());
@@ -104,6 +107,7 @@ public class FriendLinkController {
     /**
      * 删除友链
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public Result<Void> deleteFriendLink(@PathVariable Long id) {
         log.info("【FriendLinkController】删除友链 - ID: {}", id);

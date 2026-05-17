@@ -26,8 +26,26 @@
 
             <el-menu-item index="/life">生活</el-menu-item>
             <el-menu-item index="/messages">留言</el-menu-item>
+            <el-menu-item index="/about">关于</el-menu-item>
             <el-menu-item index="/links">友情链接</el-menu-item>
             <el-menu-item v-if="authStore.isAdmin" index="/admin/dashboard">管理后台</el-menu-item>
+
+            <div class="search-wrapper">
+              <el-icon class="search-icon" @click="showSearch = !showSearch"><Search /></el-icon>
+              <transition name="fade">
+                <el-input
+                  v-show="showSearch"
+                  v-model="searchKeyword"
+                  placeholder="搜索文章..."
+                  size="small"
+                  class="search-input"
+                  @keyup.enter="handleSearch"
+                  @blur="showSearch = false"
+                  clearable
+                />
+              </transition>
+            </div>
+            <ThemeToggle />
             <el-menu-item v-if="!authStore.isAuthenticated" index="/login">登录</el-menu-item>
             <el-menu-item v-else index="/home" @click="handleUserClick">
               <span class="user-info">
@@ -96,10 +114,32 @@
               <span class="menu-icon">🔗</span>
               <span>友情链接</span>
             </div>
+            <div class="drawer-menu-item" @click="handleMobileNav('/about')">
+              <span class="menu-icon">👋</span>
+              <span>关于</span>
+            </div>
+
+            <div class="drawer-search">
+              <el-input
+                v-model="searchKeyword"
+                placeholder="搜索文章..."
+                size="default"
+                @keyup.enter="handleMobileSearch"
+                clearable
+              >
+                <template #prefix>
+                  <el-icon><Search /></el-icon>
+                </template>
+              </el-input>
+            </div>
           </div>
           
           <!-- 底部操作 -->
           <div class="drawer-footer">
+            <div class="drawer-menu-item" @click="themeStore.toggleTheme">
+              <span class="menu-icon">{{ themeStore.isDark ? '☀️' : '🌙' }}</span>
+              <span>{{ themeStore.isDark ? '亮色模式' : '暗色模式' }}</span>
+            </div>
             <div v-if="authStore.isAdmin" class="drawer-menu-item admin-item" @click="handleMobileNav('/admin/dashboard')">
               <span class="menu-icon">⚙️</span>
               <span>管理后台</span>
@@ -134,12 +174,25 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowDown, ArrowRight } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Search } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import request from '@/utils/request'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const themeStore = useThemeStore()
+const searchKeyword = ref('')
+const showSearch = ref(false)
+
+function handleSearch() {
+  if (searchKeyword.value.trim()) {
+    router.push({ path: '/search', query: { keyword: searchKeyword.value.trim() } })
+    searchKeyword.value = ''
+    showSearch.value = false
+  }
+}
 const categories = ref([])
 const showCategoryMenu = ref(false)
 
@@ -254,6 +307,15 @@ function handleMobileLogout() {
   document.body.style.overflow = ''
 }
 
+function handleMobileSearch() {
+  if (searchKeyword.value.trim()) {
+    router.push({ path: '/search', query: { keyword: searchKeyword.value.trim() } })
+    searchKeyword.value = ''
+    showMobileMenu.value = false
+    document.body.style.overflow = ''
+  }
+}
+
 onMounted(() => {
   fetchCategories()
   fetchAdminProfile()
@@ -312,6 +374,46 @@ onMounted(() => {
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }
 
+.search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-icon {
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.search-icon:hover {
+  color: #ccc;
+}
+
+.search-input {
+  width: 160px;
+}
+
+:deep(.search-input .el-input__wrapper) {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+}
+
+:deep(.search-input .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.search-input .el-input__inner::placeholder) {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.drawer-search {
+  padding: 12px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .main-content {
   min-width: auto;
   min-height: 100vh;
@@ -349,9 +451,9 @@ onMounted(() => {
 }
 
 .dropdown-content {
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 8px 0;
   min-width: 180px;
@@ -441,12 +543,12 @@ onMounted(() => {
   width: 85%;
   max-width: 320px;
   height: 100vh;
-  background: rgba(20, 20, 30, 0.98);
-  backdrop-filter: blur(20px);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
   z-index: 999;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid var(--border-color);
 }
 
 .drawer-header {

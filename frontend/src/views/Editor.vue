@@ -3,6 +3,9 @@
     <div class="editor-header">
       <h1 class="editor-title">{{ isEdit ? '编辑文章' : '写文章' }}</h1>
       <div class="editor-actions">
+        <span v-if="isEdit" class="save-status" :class="{ saving: isSaving }">
+          {{ isSaving ? '保存中...' : (lastSaveTime ? `已保存 ${lastSaveTime}` : '') }}
+        </span>
         <div class="status-selector">
           <el-radio-group v-model="form.status" size="small">
             <el-radio-button :value="1">发布</el-radio-button>
@@ -115,6 +118,9 @@ const isEdit = ref(false)
 const postId = ref(null)
 const categories = ref([])
 const allTags = ref([])
+const isSaving = ref(false)
+const lastSaveTime = ref('')
+let autoSaveTimer = null
 
 const form = ref({
   title: '',
@@ -163,7 +169,7 @@ onMounted(async () => {
       mode: 'ir',
     height: 'calc(100vh - 280px)',
     cache: { enable: false },
-    toolbarConfig: { 
+    toolbarConfig: {
       pin: true
     },
     toolbar: [
@@ -191,14 +197,14 @@ onMounted(async () => {
       { name: 'preview', tip: '预览' },
       { name: 'export', tip: '导出' }
     ],
-    // 禁用 Vditor 的上传功能，使用自定义处理
+    // 禁用 Vditor 内置上传，使用自定义粘贴处理
     upload: false,
-    // 禁用所有预览功能，防止 base64 显示
+    // 禁用预览功能
     preview: {
       markdown: {
         toc: false,
       },
-      mode: 'editor',  // 只显示编辑器，不显示预览
+      mode: 'editor',
       actions: [],
     },
     // 禁用图片相关功能
@@ -229,6 +235,12 @@ onMounted(async () => {
         isEdit.value = true
         postId.value = parseInt(id, 10)
         loadPostData(postId.value)
+        // 启动自动保存
+        autoSaveTimer = setInterval(() => {
+          if (isEdit.value && postId.value && vditor.value) {
+            saveDraft()
+          }
+        }, 30000)
       }
     }
   })
@@ -238,332 +250,155 @@ onMounted(async () => {
 }
 })
 
-// 自定义粘贴处理函数
+// 初始化时的辅助处理
 function bindCustomPasteHandler() {
   if (!vditor.value) {
     console.warn('Vditor 实例不存在')
     return
   }
 
-  // 获取 Vditor 的编辑区域
-  const editableDiv = editorRef.value.querySelector('.vditor-ir') || editorRef.value.querySelector('[contenteditable="true"]')
-  if (!editableDiv) {
-    console.error('【粘贴】未找到编辑区域')
-    return
-  }
-
-  console.log('【粘贴】绑定自定义粘贴处理')
-
-  // 监听粘贴事件 - 更彻底地阻止 Vditor 的默认行为
-  editableDiv.addEventListener('paste', async (event) => {
-    // 阻止 Vditor 的默认粘贴处理
-    event.stopImmediatePropagation()
-    event.preventDefault()
-
+  // 在文档级别拦截粘贴事件，仅处理图片，文本粘贴交给 Vditor
+  document.addEventListener('paste', async (event) => {
     const clipboardData = event.clipboardData || window.clipboardData
     if (!clipboardData) return
 
+    // 检查剪贴板中是否有图片
     const items = clipboardData.items
+    let hasImage = false
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        hasImage = true
+        break
+      }
+    }
+
+    if (!hasImage) return // 没有图片，让 Vditor 处理文本粘贴
+
+    // 有图片，阻止 Vditor 处理
+    event.preventDefault()
+    event.stopPropagation()
+
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       if (item.type.indexOf('image') !== -1) {
         const file = item.getAsFile()
         if (file) {
-          console.log('【粘贴】检测到图片:', file.name)
-
-          // 上传图片
+          console.log('【粘贴】检测到图片，开始上传:', file.name || 'clipboard-image')
           try {
-            const url = await uploadImage(file)
-            console.log('【粘贴】上传成功:', url)
-
-            // 在光标位置插入图片 - 使用正确的 Vditor API
-            if (vditor.value && typeof vditor.value.insertValue === 'function') {
-              console.log('【粘贴】使用 vditor.value.insertValue')
-              vditor.value.insertValue(`![${file.name}](${url})`)
-            }
-          } catch (error) {
-            console.error('【粘贴】上传失败:', error)
-            alert('图片上传失败: ' + error.message)
-          }
-          return
-        }
-      }
-    }
-
-    // 如果是文本粘贴，允许正常处理
-    console.log('【粘贴】文本粘贴，允许处理')
-  }, true)  // 捕获阶段，优先于 Vditor
-
-  // 监听拖拽事件
-  editableDiv.addEventListener('dragover', (event) => {
-    event.preventDefault()
-    event.dataTransfer.dropEffect = 'copy'
-  })
-
-  editableDiv.addEventListener('drop', async (event) => {
-    event.preventDefault()
-    const files = event.dataTransfer?.files
-    if (!files) return
-
-    for (const file of files) {
-      if (file.type.startsWith('image/')) {
-        console.log('【拖拽】检测到图片:', file.name)
-
-        try {
-          const url = await uploadImage(file)
-          console.log('【拖拽】上传成功:', url)
-          console.log('【拖拽】Vditor 实例:', vditor.value)
-          console.log('【拖拽】insertValue 方法:', typeof vditor.value?.insertValue)
-          console.log('【拖拽】vditor.vditor.insertValue 方法:', typeof vditor.value?.vditor?.insertValue)
-
-          // 在光标位置插入图片 - 使用正确的 Vditor API
-          if (vditor.value) {
-            // vditor.value 就是 Vditor 实例，直接调用 insertValue
-            if (typeof vditor.value.insertValue === 'function') {
-              console.log('【拖拽】使用 vditor.value.insertValue')
-              vditor.value.insertValue(`![${file.name}](${url})`)
-            } else {
-              console.error('【拖拽】无法找到 insertValue 方法')
-              console.error('【拖拽】Vditor 实例:', vditor.value)
-              console.error('【拖拽】Vditor 对象结构:', Object.keys(vditor.value))
-              alert('插入图片失败：编辑器 API 不可用')
-            }
-          }
-        } catch (error) {
-          console.error('【拖拽】上传失败:', error)
-          alert('图片上传失败: ' + error.message)
-        }
-      }
-    }
-  })
-
-  // 监听图片点击事件，只阻止 base64 弹窗，不阻止图片本身
-  editableDiv.addEventListener('click', (event) => {
-    const target = event.target
-
-    // 如果点击的是图片，允许正常行为，但阻止可能的 base64 弹窗
-    if (target.tagName === 'IMG') {
-      console.log('【图片点击】图片正常点击，允许显示')
-      // 不阻止默认行为，让图片正常显示
-      // 但阻止事件冒泡，防止触发 Vditor 的 base64 处理
-      event.stopPropagation()
-      return true
-    }
-
-    // 如果点击的是包含 base64 文本的元素（不是图片），阻止显示
-    const text = target.textContent || target.innerText || ''
-    if (text.includes('base64') && target.tagName !== 'IMG') {
-      event.stopImmediatePropagation()
-      event.preventDefault()
-      console.log('【点击】阻止 base64 文本显示')
-      return false
-    }
-  }, true)  // true 表示在捕获阶段处理，优先于 Vditor
-
-  // 也监听整个文档的点击事件，防止事件冒泡到 Vditor
-  document.addEventListener('click', (event) => {
-    const target = event.target
-    if (target.tagName === 'IMG' && target.closest('.vditor-ir')) {
-      event.stopImmediatePropagation()
-      event.preventDefault()
-      console.log('【文档点击】阻止 base64 显示')
-      return false
-    }
-  }, true)
-
-  // 全局拦截：只拦截 base64 弹窗，不拦截图片点击
-  document.addEventListener('click', (event) => {
-    const target = event.target
-
-    // 检查是否点击了 base64 弹窗（不是图片本身）
-    if (target.classList && (
-      target.classList.contains('vditor-tip') ||
-      target.classList.contains('vditor-panel')
-    )) {
-      event.stopImmediatePropagation()
-      event.preventDefault()
-      console.log('【全局拦截】阻止 base64 弹窗显示')
-      return false
-    }
-
-    // 检查是否点击了包含 base64 文本的元素（不是图片）
-    const text = target.textContent || target.innerText || ''
-    if (text.includes('base64') && target.tagName !== 'IMG') {
-      event.stopImmediatePropagation()
-      event.preventDefault()
-      console.log('【全局拦截】阻止 base64 文本显示')
-      return false
-    }
-  }, true)  // 捕获阶段，优先于其他事件
-
-  // 监听键盘事件（删除操作）- 允许删除，但监控 base64 显示
-  document.addEventListener('keydown', (event) => {
-    // 检查是否是删除键（Delete、Backspace）
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-      console.log('【键盘】检测到删除操作，允许正常删除')
-      // 不阻止删除操作，让删除正常进行
-      // 但会在删除后通过 MutationObserver 移除可能的 base64 弹窗
-    }
-  }, true)
-
-  // 在文档级别拦截粘贴事件，防止 Vditor 处理
-  document.addEventListener('paste', async (event) => {
-    // 检查是否在编辑器内粘贴
-    const activeElement = document.activeElement
-    if (activeElement && activeElement.closest('.vditor-ir')) {
-      console.log('【文档粘贴】在编辑器内粘贴，阻止 Vditor 处理')
-      event.stopImmediatePropagation()
-      event.preventDefault()
-
-      const clipboardData = event.clipboardData || window.clipboardData
-      if (!clipboardData) return
-
-      const items = clipboardData.items
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i]
-        if (item.type.indexOf('image') !== -1) {
-          const file = item.getAsFile()
-          if (file) {
-            console.log('【文档粘贴】检测到图片:', file.name)
-
-            // 上传图片
-            try {
-              const url = await uploadImage(file)
-              console.log('【文档粘贴】上传成功:', url)
-
-              // 在光标位置插入图片
-              if (vditor.value && typeof vditor.value.insertValue === 'function') {
-                vditor.value.insertValue(`![${file.name}](${url})`)
-              }
-            } catch (error) {
-              console.error('【文档粘贴】上传失败:', error)
-              alert('图片上传失败: ' + error.message)
-            }
-            return
-          }
-        }
-      }
-    }
-  }, true)  // 捕获阶段，优先于 Vditor
-}
-
-// 移除 Vditor 的图片点击处理器
-function removeVditorImageHandlers() {
-  // 使用 MutationObserver 监控 DOM 变化，阻止 base64 显示
-  if (!editorRef.value) return
-
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      // 检查是否添加了 base64 弹窗
-      mutation.addedNodes.forEach((node) => {
-        if (node.nodeType === 1) { // 元素节点
-          // 移除所有 Vditor 弹窗（包括 base64 显示）
-          if (node.classList && (
-            node.classList.contains('vditor-tip') ||
-            node.classList.contains('vditor-panel') ||
-            node.classList.contains('vditor-image__drag') ||
-            node.classList.contains('vditor-image__resize')
-          )) {
-            console.log('【监控】检测到 Vditor 弹窗，移除元素')
-            node.remove()
-            return
-          }
-
-          // 检查是否包含 base64 文本的元素（不是图片本身）
-          const text = node.textContent || node.innerText || ''
-          if (text.includes('base64') && node.tagName !== 'IMG') {
-            console.log('【监控】检测到 base64 文本，移除元素')
-            node.remove()
-            return
-          }
-
-          // 检查子元素是否包含 base64
-          if (node.querySelectorAll) {
-            const base64Elements = node.querySelectorAll('*')
-            base64Elements.forEach(el => {
-              const elText = el.textContent || el.innerText || ''
-              if (elText.includes('base64') && el.tagName !== 'IMG') {
-                console.log('【监控】子元素包含 base64，移除')
-                el.remove()
-              }
+            const formData = new FormData()
+            formData.append('file', file)
+            const token = localStorage.getItem('token') || ''
+            const res = await fetch('/api/admin/upload', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${token}` },
+              body: formData
             })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const data = await res.json()
+            const url = data.succMap?.[file.name] || Object.values(data.succMap || {})[0] || ''
+            if (url) {
+              console.log('【粘贴】上传成功:', url)
+              vditor.value.insertValue(`![${file.name || 'image'}](${url})`)
+            }
+          } catch (err) {
+            console.error('【粘贴】上传失败:', err)
+            alert('图片上传失败: ' + err.message)
           }
-        }
-      })
-
-      // 也检查属性变化（Vditor 可能通过修改属性显示 base64）
-      if (mutation.type === 'attributes' && mutation.target) {
-        const target = mutation.target
-        if (target.classList && (
-          target.classList.contains('vditor-tip') ||
-          target.classList.contains('vditor-panel')
-        )) {
-          console.log('【监控】检测到 Vditor 弹窗属性变化，移除元素')
-          target.remove()
+          break
         }
       }
-    })
-  })
+    }
+  }, true) // 捕获阶段，优先于 Vditor
 
-  // 监控编辑器区域的变化
+  // 拖拽上传处理
   const editableDiv = editorRef.value.querySelector('.vditor-ir') || editorRef.value.querySelector('[contenteditable="true"]')
   if (editableDiv) {
-    observer.observe(editableDiv, {
-      childList: true,
-      subtree: true
+    editableDiv.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' })
+    editableDiv.addEventListener('drop', async (e) => {
+      e.preventDefault()
+      const files = e.dataTransfer?.files
+      if (!files) return
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue
+        console.log('【拖拽】检测到图片，开始上传:', file.name)
+        try {
+          const formData = new FormData()
+          formData.append('file', file)
+          const token = localStorage.getItem('token') || ''
+          const res = await fetch('/api/admin/upload', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+          })
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          const data = await res.json()
+          const url = data.succMap?.[file.name] || Object.values(data.succMap || {})[0] || ''
+          if (url) {
+            console.log('【拖拽】上传成功:', url)
+            vditor.value.insertValue(`![${file.name}](${url})`)
+          }
+        } catch (err) {
+          console.error('【拖拽】上传失败:', err)
+          alert('图片上传失败: ' + err.message)
+        }
+        break
+      }
     })
-    console.log('【监控】MutationObserver 已启动')
   }
+
+  console.log('【Vditor】自定义粘贴/拖拽处理器已绑定')
 }
 
-// 上传图片函数
-async function uploadImage(file) {
-  const formData = new FormData()
-  formData.append('file', file)
+// 初始化辅助：隐藏图片工具栏，阻止点击显示 URL
+function removeVditorImageHandlers() {
+  if (!editorRef.value) return
 
-  const response = await fetch('/api/admin/upload', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
-    },
-    body: formData
-  })
+  // 隐藏图片工具栏弹窗
+  const style = document.createElement('style')
+  style.textContent = `
+    .vditor-ir .vditor-image__drag,
+    .vditor-ir .vditor-image__resize,
+    .vditor-ir [data-type="image"] > .vditor-ir-toolbar,
+    .vditor-ir img + .vditor-ir-ctrl {
+      display: none !important;
+    }
+  `
+  editorRef.value.appendChild(style)
 
-  const text = await response.text()
-  console.log('【上传】服务器响应:', text)
-
-  try {
-    const res = JSON.parse(text)
-
-    // 检查是否是 Vditor 标准格式
-    if (res && res.succMap) {
-      // 返回第一个图片的 URL
-      const keys = Object.keys(res.succMap)
-      if (keys.length > 0) {
-        return res.succMap[keys[0]]
+  // 阻止图片点击显示 URL
+  const editableDiv = editorRef.value.querySelector('.vditor-ir')
+  if (editableDiv) {
+    editableDiv.addEventListener('click', (e) => {
+      if (e.target.tagName === 'IMG') {
+        e.stopPropagation()
       }
-    }
-
-    // 兼容旧格式: { code: 200, message: "success", data: "url" }
-    if (res && res.code === 200 && res.data) {
-      return res.data
-    }
-
-    // 其他情况
-    const errorMsg = res.message || '上传失败'
-    throw new Error(errorMsg)
-  } catch (e) {
-    console.error('【上传】JSON 解析失败:', e)
-    throw new Error('服务器返回格式错误')
+    }, true)
   }
 }
 
 onUnmounted(() => {
+  if (autoSaveTimer) {
+    clearInterval(autoSaveTimer)
+  }
   if (vditor.value) {
     vditor.value.destroy()
   }
-  // 移除事件监听（现在事件绑定到 Vditor 内部元素，destroy 时会自动清理）
 })
+
+async function saveDraft() {
+  if (!isEdit.value || !postId.value || !vditor.value || isSaving.value) return
+  isSaving.value = true
+  try {
+    const content = vditor.value.getValue()
+    await request.post(`/posts/${postId.value}/draft`, { content })
+    const now = new Date()
+    lastSaveTime.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  } catch (e) {
+    console.error('自动保存失败:', e)
+  } finally {
+    isSaving.value = false
+  }
+}
 
 async function loadPostData(id) {
   try {
@@ -687,6 +522,15 @@ async function handleSubmit() {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+
+.save-status {
+  font-size: 12px;
+  color: #67c23a;
+}
+
+.save-status.saving {
+  color: #e6a23c;
 }
 
 .publish-btn {

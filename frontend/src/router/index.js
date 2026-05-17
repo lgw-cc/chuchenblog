@@ -8,7 +8,13 @@ const routes = [
   },
   {
     path: '/about',
-    redirect: '/home'
+    name: 'About',
+    component: () => import('@/views/About.vue')
+  },
+  {
+    path: '/search',
+    name: 'Search',
+    component: () => import('@/views/SearchResults.vue')
   },
   {
     path: '/login',
@@ -182,6 +188,28 @@ router.beforeEach((to, from, next) => {
     }
   } else {
     next()
+  }
+})
+
+router.afterEach((to) => {
+  const baseTitle = '初尘博客'
+  if (to.meta && to.meta.title) {
+    document.title = `${to.meta.title} - ${baseTitle}`
+  } else if (to.name) {
+    const nameMap = {
+      Home: '首页',
+      Articles: '文章',
+      Life: '生活',
+      Messages: '留言',
+      Links: '友情链接',
+      About: '关于',
+      Search: '搜索',
+      Login: '登录',
+      Register: '注册'
+    }
+    document.title = `${nameMap[to.name] || to.name} - ${baseTitle}`
+  } else {
+    document.title = baseTitle
   }
 })
 

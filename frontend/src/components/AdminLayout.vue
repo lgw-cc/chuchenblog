@@ -9,108 +9,109 @@
 
     <!-- 侧边栏 -->
     <div
-      class="w-64 bg-white border-r border-gray-200 flex flex-col fixed h-full z-30 transition-transform duration-300 lg:translate-x-0"
-      :class="{ 'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen }"
+      class="admin-sidebar"
+      :class="{ 'admin-sidebar--open': sidebarOpen }"
     >
       <!-- Logo -->
-      <div class="h-16 flex items-center justify-center border-b border-gray-200">
-        <div class="text-xl font-bold text-blue-600">管理后台</div>
+      <div class="admin-sidebar__logo">
+        <div class="admin-sidebar__logo-icon">C</div>
+        <span class="admin-sidebar__logo-text">管理后台</span>
       </div>
 
       <!-- 菜单 -->
-      <div class="flex-1 overflow-y-auto py-4">
-        <nav class="px-4 space-y-1">
+      <div class="admin-sidebar__nav">
+        <nav class="admin-sidebar__menu">
           <router-link
             to="/admin/dashboard"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><HomeFilled /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><HomeFilled /></el-icon>
             <span>仪表盘</span>
           </router-link>
 
           <router-link
             to="/admin/posts"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><Document /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><Document /></el-icon>
             <span>文章管理</span>
           </router-link>
 
           <router-link
             to="/admin/photos"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><Picture /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><Picture /></el-icon>
             <span>摄影管理</span>
           </router-link>
 
           <router-link
             to="/admin/settings"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><Setting /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><Setting /></el-icon>
             <span>系统设置</span>
           </router-link>
 
           <router-link
             to="/admin/profile"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><User /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><User /></el-icon>
             <span>个人设置</span>
           </router-link>
 
           <router-link
             to="/admin/users"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><UserFilled /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><UserFilled /></el-icon>
             <span>用户管理</span>
           </router-link>
 
           <router-link
             to="/admin/comments"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><Message /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><Message /></el-icon>
             <span>留言板管理</span>
           </router-link>
 
           <router-link
             to="/admin/links"
-            class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition duration-200"
-            active-class="bg-blue-50 text-blue-600 font-medium"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
             @click="closeSidebarOnMobile"
           >
-            <el-icon class="mr-3"><Link /></el-icon>
+            <el-icon class="admin-sidebar__link-icon"><Link /></el-icon>
             <span>友链管理</span>
           </router-link>
         </nav>
       </div>
 
-      <!-- 底部信息 -->
-      <div class="p-4 border-t border-gray-200">
-        <div class="flex items-center">
-          <div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-700">
+      <!-- 底部用户信息 -->
+      <div class="admin-sidebar__footer">
+        <div class="admin-sidebar__user">
+          <div class="admin-sidebar__avatar">
             {{ username.charAt(0).toUpperCase() }}
           </div>
-          <div class="ml-3">
-            <p class="text-sm font-medium text-gray-700">{{ username }}</p>
-            <p class="text-xs text-gray-500">{{ role }}</p>
+          <div class="admin-sidebar__user-info">
+            <p class="admin-sidebar__username">{{ username }}</p>
+            <p class="admin-sidebar__role">{{ role }}</p>
           </div>
         </div>
       </div>
@@ -119,30 +120,30 @@
     <!-- 主内容区 -->
     <div class="flex-1 flex flex-col lg:ml-64">
       <!-- 顶部导航栏 -->
-      <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-10">
-        <div class="flex items-center">
+      <header class="admin-header">
+        <div class="admin-header__left">
           <!-- 移动端汉堡菜单按钮 -->
           <button
-            class="lg:hidden p-2 mr-2 rounded-lg hover:bg-gray-100"
+            class="admin-header__menu-btn"
             @click="sidebarOpen = !sidebarOpen"
           >
-            <el-icon class="text-xl"><Menu /></el-icon>
+            <el-icon :size="20"><Menu /></el-icon>
           </button>
 
-          <el-breadcrumb separator="/" class="text-sm hidden sm:block">
+          <el-breadcrumb separator="/" class="admin-header__breadcrumb">
             <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
             <el-breadcrumb-item>{{ currentRoute.meta.title || '页面' }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
 
-        <div class="flex items-center space-x-2 lg:space-x-4">
+        <div class="admin-header__right">
           <el-dropdown @command="handleCommand">
-            <span class="flex items-center cursor-pointer">
-              <div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-700">
+            <span class="admin-header__user-trigger">
+              <div class="admin-header__avatar">
                 {{ username.charAt(0).toUpperCase() }}
               </div>
-              <span class="ml-2 text-sm font-medium text-gray-700 hidden sm:inline">{{ username }}</span>
-              <el-icon class="ml-1"><ArrowDown /></el-icon>
+              <span class="admin-header__username">{{ username }}</span>
+              <el-icon class="admin-header__arrow"><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
@@ -233,5 +234,257 @@ const handleCommand = (command) => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* 侧边栏 */
+.admin-sidebar {
+  width: 256px;
+  background: #ffffff;
+  border-right: 1px solid #f0f0f0;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100%;
+  z-index: 30;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 1024px) {
+  .admin-sidebar {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .admin-sidebar {
+    transform: translateX(-100%);
+  }
+  .admin-sidebar--open {
+    transform: translateX(0);
+  }
+}
+
+.admin-sidebar__logo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 10px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.admin-sidebar__logo-icon {
+  width: 32px;
+  height: 32px;
+  background: #111827;
+  color: #ffffff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-sidebar__logo-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.admin-sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.admin-sidebar__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #6b7280;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.admin-sidebar__link:hover {
+  color: #111827;
+  background: #f9fafb;
+}
+
+.admin-sidebar__link--active {
+  color: #111827;
+  background: #f3f4f6;
+  font-weight: 500;
+}
+
+.admin-sidebar__link-icon {
+  font-size: 18px;
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-sidebar__footer {
+  padding: 16px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.admin-sidebar__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.admin-sidebar__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.admin-sidebar__user-info {
+  min-width: 0;
+}
+
+.admin-sidebar__username {
+  font-size: 13px;
+  font-weight: 500;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-sidebar__role {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* 顶栏 */
+.admin-header {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #f0f0f0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.admin-header__left {
+  display: flex;
+  align-items: center;
+}
+
+.admin-header__menu-btn {
+  display: none;
+  padding: 6px;
+  border-radius: 6px;
+  color: #6b7280;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-right: 8px;
+}
+
+.admin-header__menu-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+@media (max-width: 1023px) {
+  .admin-header__menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.admin-header__breadcrumb :deep(.el-breadcrumb__inner) {
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.admin-header__breadcrumb :deep(.el-breadcrumb__item:last-child .el-breadcrumb__inner) {
+  color: #374151;
+  font-weight: 500;
+}
+
+@media (max-width: 639px) {
+  .admin-header__breadcrumb {
+    display: none;
+  }
+
+  .admin-header__username {
+    display: none;
+  }
+}
+
+.admin-header__right {
+  display: flex;
+  align-items: center;
+}
+
+.admin-header__user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.admin-header__user-trigger:hover {
+  background: #f3f4f6;
+}
+
+.admin-header__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #f3f4f6;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-header__username {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.admin-header__arrow {
+  font-size: 12px;
+  color: #9ca3af;
 }
 </style>

@@ -48,4 +48,10 @@ public class UserController {
     public Result<Void> deleteUser(@PathVariable Long id) {
         return userService.deleteUser(id);
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}/status")
+    public Result<Void> toggleStatus(@PathVariable Long id, @RequestParam Integer status) {
+        return userService.toggleUserStatus(id, status);
+    }
 }

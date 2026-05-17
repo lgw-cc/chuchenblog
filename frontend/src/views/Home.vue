@@ -376,15 +376,15 @@ onMounted(() => {
     max-width: none;
     min-height: 200px;
     border-radius: 16px !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid var(--border-color) !important;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
     overflow: hidden;
   }
-  
+
   .article-overlay {
     padding: 20px;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(10px);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
   }
   
   .article-header {
@@ -503,7 +503,7 @@ onMounted(() => {
 .header {
   margin-bottom: 40px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .header h2 {
@@ -523,7 +523,7 @@ onMounted(() => {
   transition: all 0.3s;
   background-color: transparent !important;
   box-shadow: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid var(--border-color) !important;
   padding: 0 !important;
   border-radius: 8px;
   overflow: hidden;
@@ -533,7 +533,7 @@ onMounted(() => {
 }
 
 .article-overlay {
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--glass-bg);
   padding: 20px;
   height: 100%;
   display: flex;
@@ -615,10 +615,10 @@ onMounted(() => {
 }
 
 .glass-card {
-  background-color: rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(10px);
+  background-color: var(--bg-card) !important;
+  backdrop-filter: var(--glass-blur);
   border-radius: 12px !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border: 1px solid var(--border-color) !important;
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1) !important;
   padding: 20px !important;
   margin-bottom: 20px !important;
@@ -652,10 +652,9 @@ onMounted(() => {
 }
 
 :deep(.glass-card .el-tag) {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  color: #ffffff !important;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  background-color: var(--bg-primary) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-primary) !important;
 }
 
 :deep(.el-empty__description) {
@@ -664,35 +663,35 @@ onMounted(() => {
 }
 
 :deep(.el-pagination__item) {
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: var(--bg-primary) !important;
   border: none !important;
-  color: #ffffff !important;
+  color: var(--text-primary) !important;
 }
 
 :deep(.el-pagination__item:hover) {
-  background-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: var(--bg-hover) !important;
 }
 
 :deep(.el-pagination__item.active) {
-  background-color: rgba(255, 255, 255, 0.3) !important;
+  background-color: var(--accent) !important;
+  color: #fff !important;
 }
 
 :deep(.el-pagination__prev),
 :deep(.el-pagination__next) {
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: var(--bg-primary) !important;
   border: none !important;
-  color: #ffffff !important;
+  color: var(--text-primary) !important;
 }
 
 :deep(.el-pagination__prev:hover),
 :deep(.el-pagination__next:hover) {
-  background-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: var(--bg-hover) !important;
 }
 
 :deep(.el-tag:not(.glass-card .el-tag)) {
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: var(--bg-primary) !important;
   border: none !important;
-  color: #ffffff !important;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  color: var(--text-primary) !important;
 }
 </style>

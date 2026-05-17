@@ -1,168 +1,194 @@
 <template>
-  <div class="space-y-6">
-    <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-800">文章管理</h1>
-      <div class="flex gap-2">
-        <el-button @click="showCategoryDialog = true">
-          <el-icon class="mr-2"><Collection /></el-icon>
+  <div class="posts-page">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">文章管理</h1>
+        <p class="page-subtitle">共 {{ postStore.total }} 篇文章</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn--secondary" @click="showCategoryDialog = true">
+          <el-icon><Collection /></el-icon>
           管理分类
-        </el-button>
-        <el-button type="primary" @click="handleCreatePost">
-          <el-icon class="mr-2"><Plus /></el-icon>
+        </button>
+        <button class="btn btn--primary" @click="handleCreatePost">
+          <el-icon><Plus /></el-icon>
           新建文章
-        </el-button>
+        </button>
       </div>
     </div>
 
-    <div class="bg-white rounded-lg shadow">
-      <div class="p-6 border-b border-gray-200">
-        <div class="flex flex-wrap items-center gap-4">
-          <el-input
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+      <div class="filter-bar__left">
+        <div class="search-input">
+          <el-icon class="search-input__icon"><Search /></el-icon>
+          <input
             v-model="searchQuery"
-            placeholder="搜索文章标题"
-            prefix-icon="Search"
-            class="w-64"
+            type="text"
+            class="search-input__field"
+            placeholder="搜索文章标题..."
+            @keyup.enter="handleSearch"
           />
-          <el-select v-model="statusFilter" placeholder="状态" class="w-32">
-            <el-option label="全部" value="" />
-            <el-option label="已发布" value="1" />
-            <el-option label="草稿" value="0" />
-          </el-select>
-          <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon>
-            搜索
-          </el-button>
         </div>
-      </div>
-
-      <!-- 桌面端表格视图 -->
-      <div class="overflow-x-auto hidden lg:block">
-        <table class="w-full">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">标题</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">分类</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作者</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">阅读量</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">创建时间</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="post in postStore.posts" :key="post.id">
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ post.id }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ post.title }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <el-tag v-if="getCategoryName(post.categoryId)" type="info" effect="plain" size="small">
-                  {{ getCategoryName(post.categoryId) }}
-                </el-tag>
-                <span v-else class="text-gray-400">未分类</span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ post.authorName || '未知' }}</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="['px-2 py-1 text-xs rounded-full', post.status === 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800']">
-                  {{ post.status === 1 ? '已发布' : '草稿' }}
-                </span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ post.viewCount || 0 }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ formatDate(post.createTime) }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <el-button type="primary" size="small" class="mr-2" @click="handleEditPost(post)">
-                  <el-icon><Edit /></el-icon>
-                  编辑
-                </el-button>
-                <el-button type="warning" size="small" class="mr-2" @click="handleManageComments(post)">
-                  <el-icon><Message /></el-icon>
-                  评论
-                </el-button>
-                <el-button type="danger" size="small" @click="handleDeletePost(post)">
-                  <el-icon><Delete /></el-icon>
-                  删除
-                </el-button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- 移动端卡片视图 -->
-      <div class="lg:hidden space-y-3">
-        <div
-          v-for="post in postStore.posts"
-          :key="post.id"
-          class="bg-white rounded-lg shadow p-3 border border-gray-200"
-        >
-          <!-- 标题行 -->
-          <div class="flex items-start justify-between mb-2">
-            <h3 class="font-medium text-gray-900 text-sm flex-1 mr-2 line-clamp-2">{{ post.title }}</h3>
-            <span :class="['px-2 py-0.5 text-xs rounded-full flex-shrink-0', post.status === 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800']">
-              {{ post.status === 1 ? '已发布' : '草稿' }}
-            </span>
-          </div>
-
-          <!-- 信息行 -->
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mb-2">
-            <span>ID: {{ post.id }}</span>
-            <span>{{ formatDate(post.createTime) }}</span>
-            <span v-if="getCategoryName(post.categoryId)" class="text-blue-600">
-              {{ getCategoryName(post.categoryId) }}
-            </span>
-            <span class="ml-auto">阅读: {{ post.viewCount || 0 }}</span>
-          </div>
-
-          <!-- 操作按钮 -->
-          <div class="flex gap-2 pt-2 border-t border-gray-100">
-            <el-button type="primary" size="mini" @click="handleEditPost(post)">
-              编辑
-            </el-button>
-            <el-button type="warning" size="mini" @click="handleManageComments(post)">
-              评论
-            </el-button>
-            <el-button type="danger" size="mini" @click="handleDeletePost(post)">
-              删除
-            </el-button>
-          </div>
+        <div class="filter-chips">
+          <button
+            :class="['filter-chip', statusFilter === '' && 'filter-chip--active']"
+            @click="statusFilter = ''; handleSearch()"
+          >
+            全部
+          </button>
+          <button
+            :class="['filter-chip', statusFilter === '1' && 'filter-chip--active']"
+            @click="statusFilter = '1'; handleSearch()"
+          >
+            已发布
+          </button>
+          <button
+            :class="['filter-chip', statusFilter === '0' && 'filter-chip--active']"
+            @click="statusFilter = '0'; handleSearch()"
+          >
+            草稿
+          </button>
         </div>
-      </div>
-
-      <div class="p-6 border-t border-gray-200 flex items-center justify-between">
-        <div class="text-sm text-gray-500">
-          共 {{ postStore.total }} 条记录
-        </div>
-        <el-pagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="postStore.total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
       </div>
     </div>
 
-    <el-dialog v-model="showCategoryDialog" title="管理分类" width="500px">
-      <div class="mb-4">
-        <el-button type="primary" size="small" @click="showCategoryForm = true">
-          <el-icon class="mr-1"><Plus /></el-icon>
-          新增分类
-        </el-button>
+    <!-- 桌面端表格 -->
+    <div class="data-card desktop-only">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="data-table__th">标题</th>
+            <th class="data-table__th">分类</th>
+            <th class="data-table__th">作者</th>
+            <th class="data-table__th">状态</th>
+            <th class="data-table__th data-table__th--right">阅读量</th>
+            <th class="data-table__th">创建时间</th>
+            <th class="data-table__th data-table__th--right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="post in postStore.posts" :key="post.id" class="data-table__row">
+            <td class="data-table__td">
+              <span class="data-table__title">{{ post.title }}</span>
+            </td>
+            <td class="data-table__td">
+              <span v-if="getCategoryName(post.categoryId)" class="tag tag--default">
+                {{ getCategoryName(post.categoryId) }}
+              </span>
+              <span v-else class="text-muted">未分类</span>
+            </td>
+            <td class="data-table__td">
+              <span class="text-secondary">{{ post.authorName || '未知' }}</span>
+            </td>
+            <td class="data-table__td">
+              <span :class="['tag', post.status === 1 ? 'tag--success' : 'tag--default']">
+                {{ post.status === 1 ? '已发布' : '草稿' }}
+              </span>
+            </td>
+            <td class="data-table__td data-table__td--right">
+              <span class="text-secondary">{{ post.viewCount || 0 }}</span>
+            </td>
+            <td class="data-table__td">
+              <span class="text-secondary">{{ formatDate(post.createTime) }}</span>
+            </td>
+            <td class="data-table__td data-table__td--right">
+              <div class="row-actions">
+                <button class="row-action row-action--primary" @click="handleEditPost(post)" title="编辑">
+                  <el-icon :size="15"><Edit /></el-icon>
+                </button>
+                <button class="row-action row-action--default" @click="handleManageComments(post)" title="评论">
+                  <el-icon :size="15"><Message /></el-icon>
+                </button>
+                <button class="row-action row-action--danger" @click="handleDeletePost(post)" title="删除">
+                  <el-icon :size="15"><Delete /></el-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 空状态 -->
+      <div v-if="postStore.posts && postStore.posts.length === 0" class="empty-state">
+        <el-icon :size="40" class="empty-state__icon"><Document /></el-icon>
+        <p class="empty-state__text">暂无文章</p>
+        <button class="btn btn--primary btn--sm" @click="handleCreatePost">写第一篇</button>
+      </div>
+    </div>
+
+    <!-- 移动端卡片 -->
+    <div class="mobile-list mobile-only">
+      <div
+        v-for="post in postStore.posts"
+        :key="post.id"
+        class="mobile-card"
+      >
+        <div class="mobile-card__header">
+          <h3 class="mobile-card__title">{{ post.title }}</h3>
+          <span :class="['tag tag--sm', post.status === 1 ? 'tag--success' : 'tag--default']">
+            {{ post.status === 1 ? '已发布' : '草稿' }}
+          </span>
+        </div>
+        <div class="mobile-card__meta">
+          <span v-if="getCategoryName(post.categoryId)" class="tag tag--sm tag--default">
+            {{ getCategoryName(post.categoryId) }}
+          </span>
+          <span class="text-muted">{{ formatDate(post.createTime) }}</span>
+          <span class="text-muted ml-auto">阅读 {{ post.viewCount || 0 }}</span>
+        </div>
+        <div class="mobile-card__actions">
+          <button class="btn btn--sm btn--primary" @click="handleEditPost(post)">编辑</button>
+          <button class="btn btn--sm btn--secondary" @click="handleManageComments(post)">评论</button>
+          <button class="btn btn--sm btn--danger" @click="handleDeletePost(post)">删除</button>
+        </div>
       </div>
 
-      <div v-if="showCategoryForm" class="mb-4 p-4 bg-gray-50 rounded-lg">
-        <el-form :model="categoryForm" label-width="80px">
+      <div v-if="postStore.posts && postStore.posts.length === 0" class="empty-state">
+        <el-icon :size="40" class="empty-state__icon"><Document /></el-icon>
+        <p class="empty-state__text">暂无文章</p>
+      </div>
+    </div>
+
+    <!-- 分页 -->
+    <div class="pagination-bar" v-if="postStore.total > 0">
+      <span class="pagination-info">共 {{ postStore.total }} 条</span>
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="sizes, prev, pager, next"
+        :total="postStore.total"
+        background
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <!-- 分类管理弹窗 -->
+    <el-dialog v-model="showCategoryDialog" title="管理分类" width="560px" class="category-dialog">
+      <div class="category-dialog__header">
+        <button class="btn btn--primary btn--sm" @click="showCategoryForm = true">
+          <el-icon><Plus /></el-icon>
+          新增分类
+        </button>
+      </div>
+
+      <div v-if="showCategoryForm" class="category-form">
+        <el-form :model="categoryForm" label-position="top">
           <el-form-item label="分类名称">
             <el-input v-model="categoryForm.name" placeholder="请输入分类名称" />
           </el-form-item>
           <el-form-item label="分类描述">
             <el-input v-model="categoryForm.description" type="textarea" placeholder="请输入分类描述" :rows="2" />
           </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="handleSaveCategory" :loading="categoryLoading">保存</el-button>
-            <el-button @click="cancelCategoryForm">取消</el-button>
-          </el-form-item>
+          <div class="category-form__actions">
+            <button class="btn btn--primary btn--sm" @click="handleSaveCategory" :disabled="categoryLoading">
+              {{ categoryLoading ? '保存中...' : '保存' }}
+            </button>
+            <button class="btn btn--secondary btn--sm" @click="cancelCategoryForm">取消</button>
+          </div>
         </el-form>
       </div>
 
@@ -184,7 +210,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Plus, Search, Edit, Delete, Collection, Message } from '@element-plus/icons-vue'
+import { Plus, Search, Edit, Delete, Collection, Message, Document } from '@element-plus/icons-vue'
 import { usePostStore } from '@/stores/post'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -233,6 +259,7 @@ async function fetchPosts() {
 }
 
 function handleSearch() {
+  currentPage.value = 1
   fetchPosts()
 }
 
@@ -261,10 +288,10 @@ function handleManageComments(post) {
 async function handleDeletePost(post) {
   try {
     await ElMessageBox.confirm(
-      `确定要删除文章 ${post.title} 吗？`,
+      `确定要删除文章「${post.title}」吗？`,
       '删除文章',
       {
-        confirmButtonText: '确定',
+        confirmButtonText: '确定删除',
         cancelButtonText: '取消',
         type: 'warning'
       }
@@ -323,7 +350,7 @@ function handleEditCategory(row) {
 async function handleDeleteCategory(row) {
   try {
     await ElMessageBox.confirm(
-      `确定要删除分类 "${row.name}" 吗？`,
+      `确定要删除分类「${row.name}」吗？`,
       '删除分类',
       { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
     )
@@ -340,7 +367,10 @@ async function handleDeleteCategory(row) {
 function formatDate(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  return date.toLocaleString('zh-CN')
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 onMounted(() => {
@@ -350,54 +380,477 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 页面头部 */
+.posts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.page-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn--primary {
+  background: #111827;
+  color: #ffffff;
+}
+
+.btn--primary:hover {
+  background: #374151;
+}
+
+.btn--secondary {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+}
+
+.btn--secondary:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
+}
+
+.btn--danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn--danger:hover {
+  background: #fee2e2;
+}
+
+.btn--sm {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  position: relative;
+  width: 260px;
+}
+
+.search-input__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 15px;
+}
+
+.search-input__field {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #111827;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.search-input__field::placeholder {
+  color: #9ca3af;
+}
+
+.search-input__field:focus {
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+}
+
+.filter-chips {
+  display: flex;
+  gap: 4px;
+}
+
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-chip:hover {
+  border-color: #d1d5db;
+  color: #374151;
+}
+
+.filter-chip--active {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+}
+
+/* 数据卡片 */
+.data-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 数据表格 */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table__th {
+  padding: 12px 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.data-table__th--right {
+  text-align: right;
+}
+
+.data-table__row {
+  transition: background 0.1s;
+}
+
+.data-table__row:hover {
+  background: #fafafa;
+}
+
+.data-table__td {
+  padding: 14px 20px;
+  font-size: 13px;
+  color: #374151;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.data-table__td--right {
+  text-align: right;
+}
+
+.data-table__row:last-child .data-table__td {
+  border-bottom: none;
+}
+
+.data-table__title {
+  font-weight: 500;
+  color: #111827;
+  display: block;
+  max-width: 360px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 标签 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag--success {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.tag--default {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.tag--sm {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+/* 行操作按钮 */
+.row-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.row-action {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.row-action--primary {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.row-action--primary:hover {
+  background: #dbeafe;
+}
+
+.row-action--default {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.row-action--default:hover {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.row-action--danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.row-action--danger:hover {
+  background: #fee2e2;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 24px;
+}
+
+.empty-state__icon {
+  color: #d1d5db;
+  margin-bottom: 12px;
+}
+
+.empty-state__text {
+  font-size: 14px;
+  color: #9ca3af;
+  margin-bottom: 16px;
+}
+
+/* 分页栏 */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+/* 分类弹窗 */
+.category-dialog__header {
+  margin-bottom: 16px;
+}
+
+.category-form {
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.category-form__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* 文本工具类 */
+.text-secondary {
+  color: #6b7280;
+}
+
+.text-muted {
+  color: #9ca3af;
+}
+
+.ml-auto {
+  margin-left: auto;
+}
+
+/* 移动端卡片 */
+.mobile-list {
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 响应式显示/隐藏 */
+.desktop-only {
+  display: block;
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+@media (max-width: 1023px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: flex !important;
+  }
+}
+
+.mobile-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.mobile-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mobile-card__title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mobile-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.mobile-card__actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #f3f4f6;
+}
+
 /* 移动端适配 */
 @media (max-width: 768px) {
-  .flex.items-center.justify-between {
+  .page-header {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
   }
 
-  .w-64 {
+  .page-actions {
     width: 100%;
   }
 
-  .w-32 {
+  .page-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .search-input {
     width: 100%;
   }
 
-  /* 移动端卡片视图优化 */
-  .lg\\:hidden.space-y-3 > div {
-    padding: 12px;
+  .filter-bar__left {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .lg\\:hidden .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .lg\\:hidden .el-button--mini {
-    padding: 6px 10px;
-    font-size: 11px;
+  .filter-chips {
+    width: 100%;
+    justify-content: center;
   }
 }
 
 @media (max-width: 480px) {
-  .space-y-6 > div:first-child {
+  .page-actions {
     flex-direction: column;
-    align-items: flex-start;
   }
 
-  /* 小屏幕按钮优化 */
-  .lg\\:hidden .flex.gap-2 {
-    gap: 6px;
+  .page-actions .btn {
+    width: 100%;
   }
 
-  .lg\\:hidden .el-button--mini {
-    padding: 5px 8px;
-    font-size: 10px;
+  .mobile-card__actions .btn {
+    flex: 1;
+    justify-content: center;
   }
 }
 </style>

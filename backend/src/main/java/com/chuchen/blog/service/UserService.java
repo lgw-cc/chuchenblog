@@ -155,4 +155,14 @@ public class UserService {
                 .orderByAsc(User::getId)
                 .last("LIMIT 1"));
     }
+
+    public Result<Void> toggleUserStatus(Long id, Integer status) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            return Result.error(404, "用户不存在");
+        }
+        user.setStatus(status);
+        userMapper.updateById(user);
+        return Result.success();
+    }
 }

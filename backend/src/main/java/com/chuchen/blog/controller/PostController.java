@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chuchen.blog.common.Result;
 import com.chuchen.blog.dto.PostDTO;
 import com.chuchen.blog.entity.Post;
+import com.chuchen.blog.entity.PostDraft;
+import com.chuchen.blog.service.PostDraftService;
 import com.chuchen.blog.service.PostService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +24,7 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
+    private final PostDraftService postDraftService;
     private final Logger logger = LoggerFactory.getLogger(PostController.class);
 
     @GetMapping
@@ -37,6 +40,59 @@ public class PostController {
             return result;
         } catch (Exception e) {
             logger.error("【PostController】文章列表获取失败: {}", e.getMessage());
+            throw e;
+        }
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "搜索文章", description = "按关键词搜索已发布的文章")
+    public Result<Page<Post>> searchPosts(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+        logger.info("【PostController】搜索文章，关键词: {}", keyword);
+        try {
+            return postService.searchByKeyword(keyword, pageNum, pageSize);
+        } catch (Exception e) {
+            logger.error("【PostController】搜索文章失败: {}", e.getMessage());
+            throw e;
+        }
+    }
+
+    @GetMapping("/archive")
+    @Operation(summary = "文章归档", description = "获取所有已发布文章的归档信息")
+    public Result<List<Post>> getArchive() {
+        logger.info("【PostController】获取文章归档");
+        try {
+            return postService.getArchive();
+        } catch (Exception e) {
+            logger.error("【PostController】获取文章归档失败: {}", e.getMessage());
+            throw e;
+        }
+    }
+
+    @PostMapping("/{id}/draft")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "保存草稿", description = "保存文章草稿版本")
+    public Result<Void> saveDraft(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        logger.info("【PostController】保存草稿，文章ID: {}", id);
+        try {
+            return postDraftService.saveDraft(id, body.get("content"));
+        } catch (Exception e) {
+            logger.error("【PostController】保存草稿失败: {}", e.getMessage());
+            throw e;
+        }
+    }
+
+    @GetMapping("/{id}/drafts")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "获取草稿列表", description = "获取文章的所有草稿版本")
+    public Result<List<PostDraft>> getDrafts(@PathVariable Long id) {
+        logger.info("【PostController】获取草稿列表，文章ID: {}", id);
+        try {
+            return postDraftService.getDrafts(id);
+        } catch (Exception e) {
+            logger.error("【PostController】获取草稿列表失败: {}", e.getMessage());
             throw e;
         }
     }

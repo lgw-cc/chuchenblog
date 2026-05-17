@@ -1,120 +1,126 @@
 <template>
-  <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-800">仪表盘</h1>
-      <p class="text-gray-500 mt-1">欢迎回来，{{ username }}！</p>
+  <div class="dashboard">
+    <!-- 欢迎区域 -->
+    <div class="welcome-section">
+      <div>
+        <h1 class="welcome-title">欢迎回来，{{ username }}</h1>
+        <p class="welcome-subtitle">这是你的博客数据概览</p>
+      </div>
+      <div class="welcome-date">
+        <span>{{ currentDate }}</span>
+      </div>
     </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <!-- 统计卡片 -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">总文章数</p>
-            <h3 class="text-2xl font-bold text-gray-800 mt-1">{{ stats.totalPosts || 0 }}</h3>
-          </div>
-          <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
-            <el-icon class="text-xl"><Document /></el-icon>
-          </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-grid">
+      <div class="stat-card stat-card--blue">
+        <div class="stat-card__icon">
+          <el-icon :size="20"><Document /></el-icon>
         </div>
-        <div class="mt-4 flex items-center">
-          <span class="text-green-600 text-sm font-medium flex items-center">
-            <el-icon class="mr-1"><ArrowUp /></el-icon> 12%
-          </span>
-          <span class="text-gray-500 text-sm ml-2">较上月</span>
+        <div class="stat-card__content">
+          <span class="stat-card__label">文章总数</span>
+          <span class="stat-card__value">{{ stats.totalPosts || 0 }}</span>
         </div>
       </div>
-      
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">总访问量</p>
-            <h3 class="text-2xl font-bold text-gray-800 mt-1">{{ formatNumber(stats.totalViews || 0) }}</h3>
-          </div>
-          <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">
-            <el-icon class="text-xl"><View /></el-icon>
-          </div>
+
+      <div class="stat-card stat-card--emerald">
+        <div class="stat-card__icon">
+          <el-icon :size="20"><View /></el-icon>
         </div>
-        <div class="mt-4 flex items-center">
-          <span class="text-green-600 text-sm font-medium flex items-center">
-            <el-icon class="mr-1"><ArrowUp /></el-icon> 8%
-          </span>
-          <span class="text-gray-500 text-sm ml-2">较上月</span>
+        <div class="stat-card__content">
+          <span class="stat-card__label">总访问量</span>
+          <span class="stat-card__value">{{ formatNumber(stats.totalViews || 0) }}</span>
         </div>
       </div>
-      
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">用户数</p>
-            <h3 class="text-2xl font-bold text-gray-800 mt-1">{{ stats.totalUsers || 0 }}</h3>
-          </div>
-          <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600">
-            <el-icon class="text-xl"><User /></el-icon>
-          </div>
+
+      <div class="stat-card stat-card--violet">
+        <div class="stat-card__icon">
+          <el-icon :size="20"><User /></el-icon>
         </div>
-        <div class="mt-4 flex items-center">
-          <span class="text-green-600 text-sm font-medium flex items-center">
-            <el-icon class="mr-1"><ArrowUp /></el-icon> 5%
-          </span>
-          <span class="text-gray-500 text-sm ml-2">较上月</span>
+        <div class="stat-card__content">
+          <span class="stat-card__label">用户数</span>
+          <span class="stat-card__value">{{ stats.totalUsers || 0 }}</span>
         </div>
       </div>
-      
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">留言数</p>
-            <h3 class="text-2xl font-bold text-gray-800 mt-1">{{ stats.totalComments || 0 }}</h3>
-          </div>
-          <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600">
-            <el-icon class="text-xl"><ChatLineSquare /></el-icon>
-          </div>
+
+      <div class="stat-card stat-card--amber">
+        <div class="stat-card__icon">
+          <el-icon :size="20"><ChatLineSquare /></el-icon>
         </div>
-        <div class="mt-4 flex items-center">
-          <span class="text-green-600 text-sm font-medium flex items-center">
-            <el-icon class="mr-1"><ArrowUp /></el-icon> 15%
-          </span>
-          <span class="text-gray-500 text-sm ml-2">较上月</span>
+        <div class="stat-card__content">
+          <span class="stat-card__label">留言数</span>
+          <span class="stat-card__value">{{ stats.totalComments || 0 }}</span>
         </div>
       </div>
     </div>
-    
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- 内容区域 -->
+    <div class="content-grid">
       <!-- 最近文章 -->
-      <div class="bg-white rounded-lg shadow">
-        <div class="p-6 border-b border-gray-200">
-          <h2 class="text-lg font-semibold text-gray-800">最近文章</h2>
+      <div class="content-card">
+        <div class="content-card__header">
+          <h2 class="content-card__title">最近文章</h2>
+          <router-link to="/admin/posts" class="content-card__link">查看全部</router-link>
         </div>
-        <div class="p-6">
-          <div class="space-y-4" v-if="stats.recentPosts && stats.recentPosts.length > 0">
-            <div class="flex items-start" v-for="post in stats.recentPosts" :key="post.id">
-              <div class="w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-gray-500 mr-4">
-                <el-icon><Document /></el-icon>
+        <div class="content-card__body">
+          <div v-if="stats.recentPosts && stats.recentPosts.length > 0" class="post-list">
+            <div
+              v-for="post in stats.recentPosts"
+              :key="post.id"
+              class="post-item"
+            >
+              <div class="post-item__cover">
+                <el-icon :size="16"><Document /></el-icon>
               </div>
-              <div class="flex-1">
-                <h3 class="font-medium text-gray-800">{{ post.title }}</h3>
-                <p class="text-sm text-gray-500 mt-1">{{ formatDate(post.createTime) }}</p>
+              <div class="post-item__info">
+                <h3 class="post-item__title">{{ post.title }}</h3>
+                <span class="post-item__date">{{ formatDate(post.createTime) }}</span>
               </div>
-              <div class="text-sm text-gray-500">
-                <el-icon class="mr-1"><View /></el-icon> {{ post.viewCount || 0 }}
+              <div class="post-item__views">
+                <el-icon :size="14"><View /></el-icon>
+                <span>{{ post.viewCount || 0 }}</span>
               </div>
             </div>
           </div>
-          <div v-else class="text-center py-8">
-            <p class="text-gray-500">暂无文章</p>
+          <div v-else class="empty-state">
+            <el-icon :size="40" class="empty-state__icon"><Document /></el-icon>
+            <p class="empty-state__text">暂无文章</p>
+            <router-link to="/admin/posts" class="empty-state__action">去写一篇</router-link>
           </div>
         </div>
       </div>
-      
-      <!-- 访问统计 -->
-      <div class="bg-white rounded-lg shadow">
-        <div class="p-6 border-b border-gray-200">
-          <h2 class="text-lg font-semibold text-gray-800">访问统计</h2>
+
+      <!-- 快捷操作 -->
+      <div class="content-card">
+        <div class="content-card__header">
+          <h2 class="content-card__title">快捷操作</h2>
         </div>
-        <div class="p-6">
-          <div class="h-64 bg-gray-50 rounded flex items-center justify-center">
-            <p class="text-gray-500">图表区域</p>
+        <div class="content-card__body">
+          <div class="quick-actions">
+            <router-link to="/admin/posts" class="quick-action">
+              <div class="quick-action__icon quick-action__icon--blue">
+                <el-icon :size="20"><Document /></el-icon>
+              </div>
+              <span class="quick-action__label">写文章</span>
+            </router-link>
+            <router-link to="/admin/photos" class="quick-action">
+              <div class="quick-action__icon quick-action__icon--emerald">
+                <el-icon :size="20"><Picture /></el-icon>
+              </div>
+              <span class="quick-action__label">管理照片</span>
+            </router-link>
+            <router-link to="/admin/comments" class="quick-action">
+              <div class="quick-action__icon quick-action__icon--violet">
+                <el-icon :size="20"><Message /></el-icon>
+              </div>
+              <span class="quick-action__label">回复留言</span>
+            </router-link>
+            <router-link to="/admin/settings" class="quick-action">
+              <div class="quick-action__icon quick-action__icon--amber">
+                <el-icon :size="20"><Setting /></el-icon>
+              </div>
+              <span class="quick-action__label">系统设置</span>
+            </router-link>
           </div>
         </div>
       </div>
@@ -124,10 +130,11 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Document, View, User, ChatLineSquare, ArrowUp } from '@element-plus/icons-vue'
+import { Document, View, User, ChatLineSquare, Picture, Setting } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const username = ref('')
+const currentDate = ref('')
 const stats = ref({
   totalPosts: 0,
   totalViews: 0,
@@ -137,7 +144,13 @@ const stats = ref({
 })
 
 onMounted(() => {
-  username.value = localStorage.getItem('username') || '管理员'
+  username.value = localStorage.getItem('nickname') || localStorage.getItem('username') || '管理员'
+  currentDate.value = new Date().toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  })
   fetchDashboardStats()
 })
 
@@ -164,55 +177,357 @@ function formatNumber(num) {
 function formatDate(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return `${month}-${day}`
 }
 </script>
 
 <style scoped>
+.dashboard {
+  width: 100%;
+}
+
+/* 欢迎区域 */
+.welcome-section {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.welcome-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+}
+
+.welcome-subtitle {
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.welcome-date {
+  font-size: 13px;
+  color: #9ca3af;
+  background: #f3f4f6;
+  padding: 6px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+/* 统计卡片 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  border-color: #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-card--blue .stat-card__icon {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.stat-card--emerald .stat-card__icon {
+  background: #ecfdf5;
+  color: #10b981;
+}
+
+.stat-card--violet .stat-card__icon {
+  background: #f5f3ff;
+  color: #8b5cf6;
+}
+
+.stat-card--amber .stat-card__icon {
+  background: #fffbeb;
+  color: #f59e0b;
+}
+
+.stat-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-card__label {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.stat-card__value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+/* 内容区域 */
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.content-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.content-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+}
+
+.content-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.content-card__link {
+  font-size: 13px;
+  color: #3b82f6;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.content-card__link:hover {
+  color: #2563eb;
+}
+
+.content-card__body {
+  padding: 16px 24px 24px;
+}
+
+/* 文章列表 */
+.post-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.post-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.15s;
+}
+
+.post-item:last-child {
+  border-bottom: none;
+}
+
+.post-item__cover {
+  width: 36px;
+  height: 36px;
+  background: #f3f4f6;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.post-item__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-item__title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-item__date {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 2px;
+  display: block;
+}
+
+.post-item__views {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 0;
+}
+
+.empty-state__icon {
+  color: #d1d5db;
+  margin-bottom: 12px;
+}
+
+.empty-state__text {
+  font-size: 14px;
+  color: #9ca3af;
+  margin-bottom: 12px;
+}
+
+.empty-state__action {
+  font-size: 13px;
+  color: #3b82f6;
+  text-decoration: none;
+  padding: 6px 16px;
+  border: 1px solid #3b82f6;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+
+.empty-state__action:hover {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+/* 快捷操作 */
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  background: #fafafa;
+}
+
+.quick-action:hover {
+  background: #f3f4f6;
+}
+
+.quick-action__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-action__icon--blue {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.quick-action__icon--emerald {
+  background: #ecfdf5;
+  color: #10b981;
+}
+
+.quick-action__icon--violet {
+  background: #f5f3ff;
+  color: #8b5cf6;
+}
+
+.quick-action__icon--amber {
+  background: #fffbeb;
+  color: #f59e0b;
+}
+
+.quick-action__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
 /* 移动端适配 */
-@media (max-width: 768px) {
-  .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 {
+@media (max-width: 1024px) {
+  .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .welcome-section {
+    flex-direction: column;
     gap: 12px;
   }
 
-  .grid-cols-1.lg\\:grid-cols-2 {
+  .welcome-title {
+    font-size: 20px;
+  }
+
+  .content-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
   }
 
-  .bg-white.rounded-lg.shadow.p-6 {
-    padding: 12px;
+  .stat-card {
+    padding: 16px;
   }
 
-  .text-2xl.font-bold {
-    font-size: 1.25rem;
-  }
-
-  .text-lg.font-semibold {
-    font-size: 1rem;
+  .stat-card__value {
+    font-size: 20px;
   }
 }
 
 @media (max-width: 480px) {
-  .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 {
+  .stats-grid {
     grid-template-columns: 1fr;
   }
 
-  .bg-white.rounded-lg.shadow.p-6 {
-    padding: 10px;
+  .quick-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
-  .w-12.h-12 {
-    width: 36px;
-    height: 36px;
-  }
-
-  .text-xl {
-    font-size: 1rem;
+  .quick-action {
+    padding: 16px 8px;
   }
 }
 </style>

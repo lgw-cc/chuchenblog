@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-primary: rgba(255, 255, 255, 0.08);
+  --bg-card: rgba(255, 255, 255, 0.1);
+  --bg-hover: rgba(255, 255, 255, 0.15);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-muted: rgba(255, 255, 255, 0.4);
+  --border-color: rgba(255, 255, 255, 0.15);
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --glass-bg: rgba(0, 0, 0, 0.6);
+  --glass-blur: blur(10px);
+}
+
+.dark {
+  --bg-primary: rgba(20, 20, 30, 0.9);
+  --bg-card: rgba(30, 30, 45, 0.95);
+  --bg-hover: rgba(40, 40, 60, 0.95);
+  --text-primary: #f0f0f0;
+  --text-secondary: rgba(240, 240, 240, 0.7);
+  --text-muted: rgba(240, 240, 240, 0.4);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --accent: #34d399;
+  --accent-hover: #10b981;
+  --glass-bg: rgba(0, 0, 0, 0.8);
+  --glass-blur: blur(12px);
+}
+
 body, #app {
   min-width: auto;
   overflow-x: hidden;
