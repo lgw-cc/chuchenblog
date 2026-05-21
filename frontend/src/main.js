@@ -7,6 +7,7 @@ import router from './router'
 import App from './App.vue'
 import './style.css'
 import 'highlight.js/styles/atom-one-dark.css'
+import lazyLoad from './directives/lazy'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -14,6 +15,7 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 app.use(ElementPlus)
+app.directive('lazy', lazyLoad)
 
 // 全局错误处理 - 捕获 Vue 应用内部错误
 app.config.errorHandler = (err, instance, info) => {

@@ -114,12 +114,10 @@ const selectedCategoryId = ref(null)
 const tagList = ref([])
 
 async function fetchTags() {
-  console.log('【Home.vue】开始获取标签数据')
   try {
     const response = await request.get('/profile')
     if (response.data && response.data.tags) {
       tagList.value = Array.isArray(response.data.tags) ? response.data.tags : response.data.tags.split(',').map(t => t.trim()).filter(t => t)
-      console.log('【Home.vue】标签数据获取成功:', tagList.value)
     }
   } catch (error) {
     console.error('【Home.vue】标签数据获取失败:', error.message)
@@ -128,12 +126,10 @@ async function fetchTags() {
 }
 
 async function fetchCategories() {
-  console.log('【Home.vue】开始获取分类数据')
   try {
     const response = await request.get('/categories')
     if (response.data) {
       categories.value = response.data
-      console.log('【Home.vue】分类数据获取成功:', categories.value)
     }
   } catch (error) {
     console.error('【Home.vue】分类数据获取失败:', error.message)
@@ -148,12 +144,10 @@ async function fetchCategories() {
 }
 
 async function fetchHomeSlogan() {
-  console.log('【Home.vue】开始获取首页标语')
   try {
     const response = await getSiteConfig('home_slogan')
     if (response.data && response.data.configValue) {
       homeSlogan.value = response.data.configValue
-      console.log('【Home.vue】首页标语获取成功:', homeSlogan.value)
     }
   } catch (error) {
     console.error('【Home.vue】首页标语获取失败:', error.message)
@@ -161,12 +155,10 @@ async function fetchHomeSlogan() {
 }
 
 async function fetchAdminProfile() {
-  console.log('【Home.vue】开始获取管理员信息')
   try {
     const response = await request.get('/config/admin/profile')
     if (response.data) {
       adminProfile.value = { ...adminProfile.value, ...response.data }
-      console.log('【Home.vue】管理员信息获取成功:', adminProfile.value)
     }
   } catch (error) {
     console.error('【Home.vue】管理员信息获取失败:', error.message)
@@ -174,7 +166,6 @@ async function fetchAdminProfile() {
 }
 
 async function fetchPosts() {
-  console.log('【Home.vue】开始获取文章列表，页码:', pageNum.value, '每页数量:', pageSize.value)
   loading.value = true
   try {
     if (selectedCategoryId.value) {
@@ -186,21 +177,18 @@ async function fetchPosts() {
     } else {
       await postStore.fetchPosts(pageNum.value, pageSize.value, 1)
     }
-    console.log('【Home.vue】文章列表获取完成')
   } catch (error) {
     console.error('【Home.vue】文章列表获取失败:', error.message)
   } finally {
     loading.value = false
-    console.log('【Home.vue】加载状态设置为:', loading.value)
   }
 }
 
 function handleTagClick(tag) {
-  console.log('标签点击:', tag)
+  // 标签点击处理
 }
 
 function goToDetail(id) {
-  console.log('【Home.vue】跳转到文章详情页，ID:', id)
   router.push(`/post/${id}`)
 }
 
@@ -215,20 +203,17 @@ function handleImageError(event) {
 }
 
 function handleSizeChange(size) {
-  console.log('【Home.vue】改变每页数量:', size)
   pageSize.value = size
   pageNum.value = 1
   fetchPosts()
 }
 
 function handlePageChange(page) {
-  console.log('【Home.vue】改变页码:', page)
   pageNum.value = page
   fetchPosts()
 }
 
 onMounted(() => {
-  console.log('【Home.vue】组件挂载，开始初始化数据')
   fetchHomeSlogan()
   fetchAdminProfile()
   fetchCategories()

@@ -51,7 +51,7 @@
           </el-button>
           <el-button
             circle
-            size="medium"
+            size="default"
             @click="togglePlay"
             class="control-btn play-btn"
           >

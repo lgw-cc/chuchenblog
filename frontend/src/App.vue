@@ -30,13 +30,16 @@
       />
       <div class="background-overlay"></div>
     </div>
-    <router-view />
+    <ErrorBoundary>
+      <router-view />
+    </ErrorBoundary>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import mobileBackground from '@/assets/【哲风壁纸】植物-清新-窗帘.png'
+import ErrorBoundary from '@/components/ErrorBoundary.vue'
 
 const bgUrl = ref('')
 const isMobile = ref(false)
@@ -54,23 +57,19 @@ const isVideo = (url) => {
 }
 
 const handleMobileBgError = (event) => {
-  console.log('移动端背景图片加载失败，使用备用图片')
   event.target.src = fallbackBgUrl
 }
 
 const handleDesktopBgError = (event) => {
-  console.log('桌面端背景图片加载失败，使用移动端背景')
   event.target.src = mobileBgUrl
 }
 
 const handleVideoError = (event) => {
-  console.log('背景视频加载失败，切换到图片模式')
   // 触发重新渲染，使用图片模式
   bgUrl.value = ''
 }
 
 async function fetchHomeBackground() {
-  console.log('【App.vue】开始获取全局背景')
   try {
     const response = await fetch('/api/config/home_bg')
     if (response.ok) {
@@ -83,9 +82,6 @@ async function fetchHomeBackground() {
             url = window.location.origin + url
           }
           bgUrl.value = url
-          console.log('【App.vue】全局背景获取成功 (JSON):', bgUrl.value)
-        } else {
-          console.warn('【App.vue】全局背景响应格式异常:', data)
         }
       } catch (jsonError) {
         let url = text.trim()
@@ -93,7 +89,6 @@ async function fetchHomeBackground() {
           url = window.location.origin + url
         }
         bgUrl.value = url
-        console.log('【App.vue】全局背景获取成功 (String):', bgUrl.value)
       }
     }
   } catch (error) {
