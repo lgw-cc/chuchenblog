@@ -83,6 +83,24 @@
               placeholder="介绍一下自己..."
             ></textarea>
           </div>
+          <div class="form-group">
+            <label class="form-label">GitHub地址</label>
+            <input
+              v-model="profile.github"
+              type="url"
+              class="form-input"
+              placeholder="https://github.com/username"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gitee地址</label>
+            <input
+              v-model="profile.gitee"
+              type="url"
+              class="form-input"
+              placeholder="https://gitee.com/username"
+            />
+          </div>
         </div>
 
         <div class="form-actions">
@@ -133,18 +151,88 @@
         </div>
       </div>
     </div>
+
+    <!-- 关于页面设置 -->
+    <div class="settings-card">
+      <div class="settings-card__header">
+        <div class="settings-card__icon settings-card__icon--green">
+          <el-icon :size="18"><Document /></el-icon>
+        </div>
+        <div>
+          <h2 class="settings-card__title">关于页面</h2>
+          <p class="settings-card__desc">管理关于页面展示的内容</p>
+        </div>
+      </div>
+      <div class="settings-card__body">
+        <!-- 技能标签 -->
+        <div class="form-group form-group--full">
+          <label class="form-label">技能标签</label>
+          <div class="tag-input-row">
+            <input
+              v-model="newSkill"
+              type="text"
+              class="form-input"
+              placeholder="输入技能后点击添加"
+              @keyup.enter="addSkill"
+            />
+            <button class="btn btn--primary" @click="addSkill" :disabled="!newSkill.trim()">添加</button>
+          </div>
+          <div class="tag-list">
+            <div
+              v-for="(skill, index) in aboutInfo.skills"
+              :key="index"
+              class="tag-item"
+            >
+              <span class="tag-item__text">{{ skill }}</span>
+              <button class="tag-item__remove" @click="removeSkill(index)" title="移除">
+                <el-icon :size="12"><Close /></el-icon>
+              </button>
+            </div>
+            <p v-if="aboutInfo.skills.length === 0" class="tag-empty">暂无技能标签</p>
+          </div>
+        </div>
+
+        <!-- 个人经历 -->
+        <div class="form-group form-group--full">
+          <label class="form-label">个人经历</label>
+          <div class="experience-list">
+            <div
+              v-for="(item, index) in aboutInfo.experience"
+              :key="index"
+              class="experience-item"
+            >
+              <div class="experience-form">
+                <input v-model="item.date" type="text" class="form-input" placeholder="年份" />
+                <input v-model="item.title" type="text" class="form-input" placeholder="标题" />
+                <input v-model="item.description" type="text" class="form-input" placeholder="描述" />
+                <input v-model="item.details" type="text" class="form-input" placeholder="详情（可选）" />
+                <button class="btn btn--danger" @click="removeExperience(index)">删除</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn--secondary" @click="addExperience">+ 添加经历</button>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn--primary" @click="saveAboutInfo" :disabled="aboutLoading">
+            {{ aboutLoading ? '保存中...' : '保存关于页面' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { User, Collection, Close } from '@element-plus/icons-vue'
+import { User, Collection, Close, Document } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const username = ref('')
 const role = ref('')
 const loading = ref(false)
+const aboutLoading = ref(false)
 const defaultAvatar = '/src/assets/login.png'
 
 const profile = ref({
@@ -153,15 +241,28 @@ const profile = ref({
   email: '',
   avatar: '',
   bio: '',
+  github: '',
+  gitee: '',
   tags: []
 })
 
+const aboutInfo = ref({
+  name: '',
+  title: '',
+  avatarUrl: '',
+  bio: '',
+  skills: [],
+  experience: []
+})
+
 const newTag = ref('')
+const newSkill = ref('')
 
 onMounted(() => {
   username.value = localStorage.getItem('username') || '管理员'
   role.value = localStorage.getItem('role') || 'admin'
   fetchProfile()
+  fetchAboutInfo()
 })
 
 const fetchProfile = async () => {
@@ -229,6 +330,64 @@ const addTag = () => {
 const removeTag = (index) => {
   profile.value.tags.splice(index, 1)
 }
+
+const fetchAboutInfo = async () => {
+  try {
+    const res = await request.get('/about')
+    if (res.data) {
+      aboutInfo.value = {
+        name: res.data.name || '',
+        title: res.data.title || '',
+        avatarUrl: res.data.avatarUrl || '',
+        bio: res.data.bio || '',
+        skills: res.data.skills || [],
+        experience: res.data.experience || []
+      }
+    }
+  } catch (error) {
+    console.error('获取关于页面信息失败:', error)
+  }
+}
+
+const addSkill = () => {
+  const skill = newSkill.value.trim()
+  if (skill && !aboutInfo.value.skills.includes(skill)) {
+    aboutInfo.value.skills.push(skill)
+    newSkill.value = ''
+  } else if (aboutInfo.value.skills.includes(skill)) {
+    ElMessage.warning('技能已存在')
+  }
+}
+
+const removeSkill = (index) => {
+  aboutInfo.value.skills.splice(index, 1)
+}
+
+const addExperience = () => {
+  aboutInfo.value.experience.push({
+    date: '',
+    title: '',
+    description: '',
+    details: ''
+  })
+}
+
+const removeExperience = (index) => {
+  aboutInfo.value.experience.splice(index, 1)
+}
+
+const saveAboutInfo = async () => {
+  aboutLoading.value = true
+  try {
+    await request.put('/admin/about', aboutInfo.value)
+    ElMessage.success('关于页面保存成功')
+  } catch (error) {
+    console.error('保存关于页面失败:', error)
+    ElMessage.error('保存关于页面失败')
+  } finally {
+    aboutLoading.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -291,6 +450,11 @@ const removeTag = (index) => {
 .settings-card__icon--violet {
   background: #f5f3ff;
   color: #8b5cf6;
+}
+
+.settings-card__icon--green {
+  background: #ecfdf5;
+  color: #10b981;
 }
 
 .settings-card__title {
@@ -540,6 +704,50 @@ const removeTag = (index) => {
   padding: 4px 0;
 }
 
+/* 个人经历 */
+.experience-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.experience-item {
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.experience-form {
+  display: grid;
+  grid-template-columns: 100px 1fr 1fr;
+  gap: 8px;
+}
+
+.experience-form .form-input:nth-child(4) {
+  grid-column: 1 / -1;
+}
+
+.btn--secondary {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.btn--secondary:hover {
+  background: #e5e7eb;
+}
+
+.btn--danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn--danger:hover {
+  background: #fee2e2;
+}
+
 /* 移动端适配 */
 @media (max-width: 768px) {
   .profile-page {
@@ -557,6 +765,10 @@ const removeTag = (index) => {
 
   .tag-input-row {
     flex-direction: column;
+  }
+
+  .experience-form {
+    grid-template-columns: 1fr;
   }
 
   .settings-card__header {

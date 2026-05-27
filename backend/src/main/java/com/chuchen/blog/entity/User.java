@@ -23,6 +23,8 @@ public class User {
     private List<String> tags;
     private String password;
     private String email;
+    private String github;
+    private String gitee;
     private String role;
     private Integer status;
     private LocalDateTime createTime;

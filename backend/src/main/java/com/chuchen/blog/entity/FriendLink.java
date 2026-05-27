@@ -46,6 +46,12 @@ public class FriendLink {
     private String avatarUrl;
 
     /**
+     * 站点截图
+     */
+    @TableField("site_screenshot")
+    private String siteScreenshot;
+
+    /**
      * 状态：0-待审核，1-已通过，2-已停用
      */
     @TableField("status")

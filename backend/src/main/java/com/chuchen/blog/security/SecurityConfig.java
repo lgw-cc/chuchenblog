@@ -35,6 +35,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/api/auth/**", "/api/posts/**", "/api/photos/**", "/api/albums/**", "/api/config/**",
                                 "/api/categories/**", "/api/tags/**", "/api/profile/**", "/api/friend-links/**",
+                                "/api/music/**", "/api/about",
                                 "/api/comments", "/api/comments/all", "/api/comments/guest", "/api/comments/article/**", "/api/comments/photo/**", "/api/comments/*/like",
                                 "/uploads/**", "/doc.html", "/webjars/**", "/swagger-resources/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()

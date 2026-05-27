@@ -6,6 +6,7 @@ import com.chuchen.blog.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/admin/profile")
 @RequiredArgsConstructor
 @Tag(name = "Profile", description = "个人资料管理")
+@PreAuthorize("hasRole('ADMIN')")
 public class ProfileController {
 
     private final UserService userService;
@@ -49,6 +51,12 @@ public class ProfileController {
         }
         if (userUpdate.getEmail() != null) {
             user.setEmail(userUpdate.getEmail());
+        }
+        if (userUpdate.getGithub() != null) {
+            user.setGithub(userUpdate.getGithub());
+        }
+        if (userUpdate.getGitee() != null) {
+            user.setGitee(userUpdate.getGitee());
         }
         if (userUpdate.getTags() != null) {
             user.setTags(userUpdate.getTags());

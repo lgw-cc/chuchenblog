@@ -6,6 +6,7 @@ import com.chuchen.blog.service.TagService;
 import io.swagger.v3.oas.annotations.Operation;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/tags")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 @io.swagger.v3.oas.annotations.tags.Tag(name = "AdminTag", description = "管理端标签管理") public class AdminTagController {
 
     private final TagService tagService;

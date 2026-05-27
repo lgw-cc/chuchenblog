@@ -417,7 +417,7 @@ onMounted(() => {
 .main-content {
   min-width: auto;
   min-height: 100vh;
-  padding: 120px 0 60px;
+  padding: 80px 0 60px;
   background-color: transparent !important;
 }
 
@@ -705,7 +705,7 @@ onMounted(() => {
 
   .main-content {
     min-width: auto;
-    padding: 80px 15px 40px;
+    padding: 60px 15px 40px;
   }
 }
 

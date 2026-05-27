@@ -1,139 +1,136 @@
 <template>
   <MainLayout>
-    <div class="life-page">
-      <!-- 顶部操作栏 -->
-      <div class="header">
-        <div class="flex items-center justify-end">
-          <div class="flex items-center gap-3">
-            <!-- 视图切换按钮 -->
-            <div class="view-toggle">
-              <button 
-                :class="['toggle-btn', { active: currentView === 'album' }]"
-                @click="switchView('album')"
-              >
-                <el-icon class="mr-2"><Folder /></el-icon>
-                合集模式
-              </button>
-              <button 
-                :class="['toggle-btn', { active: currentView === 'timeline' }]"
-                @click="switchView('timeline')"
-              >
-                <el-icon class="mr-2"><Clock /></el-icon>
-                时间轴模式
-              </button>
-            </div>
+    <div class="jotting-page">
+      <!-- 页面头部 -->
+      <div class="jotting-header">
+        <div class="header-logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
           </div>
+          <span class="logo-text">碎碎念</span>
         </div>
       </div>
 
-      <!-- 加载状态 -->
-      <div v-loading="loading" class="content-area">
+      <!-- 内容区域 -->
+      <div v-loading="loading" class="jotting-feed">
         <!-- 错误状态 -->
         <div v-if="!loading && error" class="empty-state">
-          <el-empty description="加载失败" :image-size="200" />
-          <p class="error-text">{{ error }}</p>
+          <el-empty description="加载失败" :image-size="160" />
+          <p class="empty-text">{{ error }}</p>
         </div>
 
-        <!-- 合集模式 -->
-        <div v-else-if="currentView === 'album' && !loading">
-          <div v-if="albumStore.albums.length === 0" class="empty-state">
-            <el-empty description="暂无相册" />
-            <p class="empty-hint">点击右上角上传照片，或创建新相册</p>
-          </div>
-          <div v-else class="album-grid">
-            <div 
-              v-for="album in albumStore.albums" 
-              :key="album.id"
-              class="album-card"
-              @click="openAlbumDetail(album)"
-            >
-              <div class="album-cover">
-                <img 
-                  v-if="album.coverUrl" 
-                  :src="getImageUrl(album.coverUrl, 'thumbnail')" 
-                  :alt="album.name"
-                  class="cover-img"
+        <!-- 空状态 -->
+        <div v-else-if="!loading && photoStore.photos.length === 0" class="empty-state">
+          <p class="empty-text">还没有记录</p>
+          <button class="publish-btn" @click="showUploadModal = true">发布第一条</button>
+        </div>
+
+        <!-- 随记列表 -->
+        <div v-else class="feed-list">
+          <div
+            v-for="photo in photoStore.photos"
+            :key="photo.id"
+            class="feed-item"
+          >
+            <!-- 头像和内容 -->
+            <div class="feed-main">
+              <!-- 头像 -->
+              <div class="feed-avatar">
+                <img
+                  v-if="userInfo.avatar"
+                  :src="userInfo.avatar"
+                  :alt="userInfo.nickname"
+                  class="avatar-img"
                 />
-                <div v-else class="cover-placeholder">
-                  <el-icon class="text-6xl text-gray-400"><Folder /></el-icon>
-                </div>
-                <div class="album-photo-count">
-                  <el-icon class="mr-1"><Picture /></el-icon>
-                  {{ album.photoCount || 0 }}
+                <div v-else class="avatar-placeholder">
+                  <el-icon><User /></el-icon>
                 </div>
               </div>
-              <div class="album-info">
-                <h3 class="album-name">{{ album.name }}</h3>
-                <p class="album-date">{{ formatDate(album.createTime) }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- 时间轴模式 -->
-        <div v-else-if="currentView === 'timeline' && !loading">
-          <div v-if="groupedPhotos.length === 0" class="empty-state">
-            <el-empty description="暂无照片" />
-            <p class="empty-hint">点击右上角上传照片</p>
-          </div>
-          <div v-else class="timeline-container">
-            <div 
-              v-for="(group, dateKey) in groupedPhotos" 
-              :key="dateKey"
-              class="timeline-group"
-            >
-              <!-- 日期分割线 -->
-              <div class="timeline-date-divider">
-                <div class="date-line"></div>
-                <div class="date-badge">
-                  <el-icon class="mr-2"><Calendar /></el-icon>
-                  {{ formatDateLabel(dateKey) }}
+              <!-- 右侧内容 -->
+              <div class="feed-content">
+                <!-- 用户名和徽章 -->
+                <div class="feed-user">
+                  <span class="user-name">{{ userInfo.nickname }}</span>
+                  <span v-if="photo.albumName" class="user-tag">{{ photo.albumName }}</span>
                 </div>
-                <div class="date-line"></div>
-              </div>
-              
-              <!-- 照片网格 -->
-              <div class="timeline-photo-grid">
-                <div 
-                  v-for="photo in group" 
-                  :key="photo.id"
-                  class="timeline-photo-item"
-                  @click="openPhotoPreview(photo)"
-                >
-                  <div class="photo-wrapper">
-                    <img 
-                      :src="getImageUrl(photo.url, 'thumbnail')" 
-                      :alt="photo.caption || photo.name"
-                      class="timeline-photo"
-                    />
-                    <div class="photo-overlay">
-                      <p v-if="photo.caption" class="photo-caption">{{ photo.caption }}</p>
-                    </div>
-                  </div>
-                  <div class="photo-meta">
-                    <span v-if="photo.albumName" class="album-tag">{{ photo.albumName }}</span>
-                    <span class="photo-shoot-time">{{ formatTime(photo.shootTime) }}</span>
+
+                <!-- 文字内容 -->
+                <p v-if="photo.caption" class="feed-text">{{ photo.caption }}</p>
+
+                <!-- 图片 -->
+                <div v-if="photo.url" class="feed-images">
+                  <img
+                    :src="getImageUrl(photo.url, 'preview')"
+                    :alt="photo.caption || photo.name"
+                    class="feed-image"
+                    loading="lazy"
+                    @click="openPhotoDetail(photo)"
+                  />
+                </div>
+
+                <!-- 底部：日期和操作 -->
+                <div class="feed-footer">
+                  <span class="feed-date">{{ formatDate(photo.shootTime || photo.createTime) }}</span>
+                  <div class="feed-actions">
+                    <button class="action-btn" title="评论" @click.stop="openPhotoDetail(photo)">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                      </svg>
+                    </button>
+                    <button class="action-btn" title="分享" @click.stop="sharePhoto(photo)">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                      </svg>
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
+
+            <!-- 分隔线 -->
+            <div class="feed-divider"></div>
           </div>
         </div>
       </div>
 
-      <!-- 上传照片模态框 -->
-      <el-dialog 
-        title="上传照片" 
-        :visible.sync="showUploadModal" 
-        width="600px"
+      <!-- 悬浮发布按钮 -->
+      <button class="fab-btn" @click="showUploadModal = true" title="发布随记">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <!-- 上传随记弹窗 -->
+      <el-dialog
+        title="发布随记"
+        :visible.sync="showUploadModal"
+        width="560px"
         :close-on-click-modal="false"
+        class="jotting-dialog"
       >
-        <div class="space-y-4">
-          <!-- 文件上传 -->
+        <div class="upload-content">
+          <!-- 文字输入 -->
+          <textarea
+            v-model="newCaption"
+            class="caption-input"
+            placeholder="记录一下..."
+            rows="3"
+          ></textarea>
+
+          <!-- 图片上传 -->
           <el-upload
             ref="uploadRef"
             :action="uploadUrl"
-            :multiple="true"
+            :multiple="false"
             :before-upload="beforeUpload"
             :on-success="onUploadSuccess"
             :on-error="onUploadError"
@@ -141,288 +138,149 @@
             accept="image/*"
             list-type="picture-card"
             :auto-upload="false"
+            :limit="1"
           >
-            <el-icon class="text-4xl text-gray-400"><Plus /></el-icon>
+            <el-icon class="text-3xl text-gray-400"><Plus /></el-icon>
           </el-upload>
 
-          <!-- 元数据填写区域 -->
-          <div v-if="uploadFiles.length > 0" class="space-y-4">
-            <h4 class="font-medium text-gray-700">填写照片信息</h4>
-            <div 
-              v-for="(file, index) in uploadFiles" 
-              :key="file.uid"
-              class="border rounded-lg p-4 bg-gray-50"
-            >
-              <div class="flex items-start gap-4">
-                <img 
-                  v-if="file.url" 
-                  :src="file.url" 
-                  class="w-20 h-20 object-cover rounded"
+          <!-- 额外信息 -->
+          <div class="upload-meta">
+            <div class="meta-row">
+              <label class="meta-label">拍摄时间</label>
+              <el-date-picker
+                v-model="shootTime"
+                type="datetime"
+                placeholder="选择时间（可选）"
+                size="small"
+              />
+            </div>
+            <div class="meta-row">
+              <label class="meta-label">归属合集</label>
+              <el-select
+                v-model="albumId"
+                placeholder="选择合集（可选）"
+                size="small"
+                clearable
+              >
+                <el-option
+                  v-for="album in albumStore.albums"
+                  :key="album.id"
+                  :label="album.name"
+                  :value="album.id"
                 />
-                <div v-else class="w-20 h-20 bg-gray-200 rounded flex items-center justify-center">
-                  <el-icon class="text-gray-400"><Picture /></el-icon>
-                </div>
-                <div class="flex-1 space-y-3">
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">配文</label>
-                    <input 
-                      v-model="file.caption" 
-                      type="text" 
-                      class="w-full px-3 py-2 border rounded-lg text-sm"
-                      placeholder="输入照片配文（可选）"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">拍摄时间</label>
-                    <el-date-picker
-                      v-model="file.shootTime"
-                      type="datetime"
-                      placeholder="选择拍摄时间"
-                      class="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">归属合集</label>
-                    <el-select 
-                      v-model="file.albumId" 
-                      placeholder="选择合集（可选）"
-                      class="w-full"
-                    >
-                      <el-option label="不归属任何合集" :value="null" />
-                      <el-option 
-                        v-for="album in albumStore.albums" 
-                        :key="album.id" 
-                        :label="album.name" 
-                        :value="album.id" 
-                      />
-                    </el-select>
-                  </div>
-                </div>
-              </div>
+              </el-select>
             </div>
           </div>
         </div>
 
         <template #footer>
           <el-button @click="showUploadModal = false">取消</el-button>
-          <el-button 
-            type="primary" 
+          <el-button
+            type="primary"
             @click="submitUpload"
-            :disabled="uploadFiles.length === 0"
+            :loading="uploading"
+            :disabled="!newCaption && uploadFiles.length === 0"
           >
-            确认上传
+            发布
           </el-button>
         </template>
-      </el-dialog>
-
-      <!-- 相册详情弹窗 -->
-      <el-dialog 
-        :title="selectedAlbum?.name" 
-        :visible.sync="showAlbumDetail" 
-        width="800px"
-        :close-on-click-modal="false"
-      >
-        <div v-if="selectedAlbum" class="album-detail">
-          <div class="detail-header">
-            <img 
-              v-if="selectedAlbum.coverUrl" 
-              :src="selectedAlbum.coverUrl" 
-              class="detail-cover"
-            />
-            <div class="detail-info">
-              <h3>{{ selectedAlbum.name }}</h3>
-              <p>{{ selectedAlbum.photoCount }} 张照片</p>
-              <p>{{ formatDate(selectedAlbum.createTime) }} 创建</p>
-            </div>
-          </div>
-          <div class="detail-photos">
-            <div v-if="albumPhotos.length === 0" class="empty-state">
-              <el-empty description="该相册暂无照片" />
-            </div>
-            <div v-else class="detail-photo-grid">
-              <div 
-                v-for="photo in albumPhotos" 
-                :key="photo.id"
-                class="detail-photo-item"
-                @click="openPhotoPreview(photo)"
-              >
-                <img 
-                  :src="photo.url" 
-                  :alt="photo.caption"
-                  class="detail-photo"
-                />
-                <p v-if="photo.caption" class="detail-photo-caption">{{ photo.caption }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-dialog>
-
-      <!-- 照片预览弹窗 -->
-      <el-dialog 
-        title="" 
-        :visible.sync="showPhotoPreview" 
-        width="900px"
-        :close-on-click-modal="true"
-      >
-        <div v-if="previewPhoto" class="photo-preview">
-          <img 
-            :src="previewPhoto.url" 
-            :alt="previewPhoto.caption"
-            class="preview-img"
-          />
-          <div class="preview-info">
-            <h4>{{ previewPhoto.caption || previewPhoto.name }}</h4>
-            <p v-if="previewPhoto.shootTime">拍摄时间：{{ formatDate(previewPhoto.shootTime) }}</p>
-            <p v-if="previewPhoto.albumName">所属合集：{{ previewPhoto.albumName }}</p>
-          </div>
-        </div>
       </el-dialog>
     </div>
   </MainLayout>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { 
-  Plus, Folder, Clock, Calendar, Picture 
-} from '@element-plus/icons-vue'
+import { Plus, User } from '@element-plus/icons-vue'
 import MainLayout from '@/components/MainLayout.vue'
 import { usePhotoStore } from '@/stores/photo'
 import { useAlbumStore } from '@/stores/album'
 import { getImageUrl } from '@/utils/image'
+import request from '@/utils/request'
 
 const photoStore = usePhotoStore()
 const albumStore = useAlbumStore()
 const router = useRouter()
 
-// 视图状态
-const currentView = ref('timeline') // 'album' | 'timeline'
+// 用户信息
+const userInfo = ref({
+  nickname: '博主',
+  avatar: ''
+})
+
+// 状态
 const loading = ref(false)
 const error = ref('')
-
-// 模态框状态
 const showUploadModal = ref(false)
-const showAlbumDetail = ref(false)
-const showPhotoPreview = ref(false)
-
-// 当前选中的相册和照片
-const selectedAlbum = ref(null)
-const previewPhoto = ref(null)
+const uploading = ref(false)
 
 // 上传相关
 const uploadRef = ref(null)
 const uploadFiles = ref([])
 const uploadUrl = import.meta.env.VITE_API_BASE_URL + '/photos/upload'
+const newCaption = ref('')
+const shootTime = ref(null)
+const albumId = ref(null)
 
-// 计算属性：按日期分组的照片
-const groupedPhotos = computed(() => {
-  const groups = {}
-  photoStore.photos.forEach(photo => {
-    const dateStr = photo.shootTime || photo.createTime
-    if (dateStr) {
-      const date = new Date(dateStr)
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-      if (!groups[key]) {
-        groups[key] = []
-      }
-      groups[key].push(photo)
-    }
-  })
-  // 按日期降序排列
-  const sortedKeys = Object.keys(groups).sort((a, b) => new Date(b) - new Date(a))
-  const result = {}
-  sortedKeys.forEach(key => {
-    result[key] = groups[key]
-  })
-  return result
-})
-
-// 当前相册的照片
-const albumPhotos = computed(() => {
-  if (!selectedAlbum.value) return []
-  return photoStore.photos.filter(p => p.albumId === selectedAlbum.value.id)
-})
-
-// 生命周期
-onMounted(() => {
-  fetchPhotos()
-  fetchAlbums()
-})
-
-// 获取照片列表
-async function fetchPhotos() {
+// 初始化
+onMounted(async () => {
   loading.value = true
-  error.value = ''
   try {
-    await photoStore.fetchPhotos(1, 100) // 获取较多照片用于时间轴展示
+    await Promise.all([
+      photoStore.fetchPhotos(1, 100),
+      albumStore.fetchAlbums(),
+      fetchUserInfo()
+    ])
   } catch (err) {
-    console.error('【Life.vue】照片列表获取失败:', err.message)
+    console.error('加载失败:', err.message)
     error.value = '加载失败，请稍后重试'
   } finally {
     loading.value = false
   }
-}
+})
 
-// 获取相册列表
-async function fetchAlbums() {
+// 获取用户信息
+async function fetchUserInfo() {
   try {
-    await albumStore.fetchAlbums()
+    const response = await request.get('/config/admin/profile')
+    if (response.data) {
+      userInfo.value = {
+        nickname: response.data.nickname || '博主',
+        avatar: response.data.avatar || ''
+      }
+    }
   } catch (err) {
-    console.error('【Life.vue】相册列表获取失败:', err.message)
+    console.error('获取用户信息失败:', err)
   }
 }
 
-// 切换视图
-function switchView(view) {
-  currentView.value = view
-}
-
-// 格式化日期
+// 日期格式化
 function formatDate(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
-// 格式化日期标签（用于时间轴）
-function formatDateLabel(dateKey) {
-  const date = new Date(dateKey)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long'
-  })
-}
-
-// 格式化时间
-function formatTime(dateStr) {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
-  return date.toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
-// 打开相册详情页
-function openAlbumDetail(album) {
-  router.push(`/album/${album.id}`)
-}
-
-// 打开照片详情页
-function openPhotoPreview(photo) {
+// 查看照片详情
+function openPhotoDetail(photo) {
   router.push(`/photo/${photo.id}`)
 }
 
-// 文件上传前处理
+// 分享
+function sharePhoto(photo) {
+  const url = window.location.origin + `/photo/${photo.id}`
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url)
+    ElMessage.success('链接已复制')
+  }
+}
+
+// 上传相关
 function beforeUpload(file) {
   const isImage = file.type.startsWith('image/')
   if (!isImage) {
@@ -437,458 +295,395 @@ function beforeUpload(file) {
   return true
 }
 
-// 上传成功处理
-function onUploadSuccess(response, file, fileList) {
+function onUploadSuccess(response, file) {
   console.log('上传成功:', response)
 }
 
-// 上传失败处理
-function onUploadError(error, file, fileList) {
-  ElMessage.error('上传失败: ' + error.message)
+function onUploadError(err) {
+  ElMessage.error('上传失败: ' + err.message)
 }
 
-// 提交上传
 async function submitUpload() {
-  if (!uploadRef.value) return
-  
-  loading.value = true
+  if (!newCaption.value && uploadFiles.value.length === 0) {
+    ElMessage.warning('请输入内容或上传图片')
+    return
+  }
+
+  uploading.value = true
   try {
     // 先上传文件
-    const uploadPromise = new Promise((resolve) => {
+    if (uploadFiles.value.length > 0 && uploadRef.value) {
       uploadRef.value.submit()
-      setTimeout(resolve, 2000)
-    })
-    await uploadPromise
-    
-    // 更新照片信息
-    for (const file of uploadFiles.value) {
-      if (file.response && file.response.data) {
-        const photoId = file.response.data.id
-        await photoStore.updatePhoto(photoId, {
-          caption: file.caption,
-          shootTime: file.shootTime,
-          albumId: file.albumId
-        })
-      }
+      await new Promise(resolve => setTimeout(resolve, 2000))
     }
-    
-    ElMessage.success('上传成功')
+
+    // 创建照片记录
+    const photoData = {
+      caption: newCaption.value,
+      shootTime: shootTime.value,
+      albumId: albumId.value
+    }
+
+    // 如果有上传的文件，关联文件
+    const uploadedFile = uploadFiles.value[0]
+    if (uploadedFile?.response?.data) {
+      photoData.url = uploadedFile.response.data.url
+      photoData.name = uploadedFile.name
+    }
+
+    await photoStore.createPhoto(photoData)
+    ElMessage.success('发布成功')
+
+    // 重置表单
     showUploadModal.value = false
+    newCaption.value = ''
+    shootTime.value = null
+    albumId.value = null
     uploadFiles.value = []
-    await fetchPhotos()
-    await fetchAlbums()
-  } catch (error) {
-    ElMessage.error('上传失败: ' + error.message)
+
+    // 刷新列表
+    await photoStore.fetchPhotos(1, 100)
+  } catch (err) {
+    ElMessage.error('发布失败: ' + err.message)
   } finally {
-    loading.value = false
+    uploading.value = false
   }
 }
 </script>
 
 <style scoped>
-.life-page {
-  background-color: transparent;
-  padding: 32px;
+.jotting-page {
   min-height: calc(100vh - 100px);
+  padding: 20px;
 }
 
-.header {
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+/* 页面头部 */
+.jotting-header {
+  max-width: 680px;
+  margin: 0 auto 24px;
 }
 
-.header h2 {
-  margin: 0;
-  color: #2c3e50;
-  font-size: 24px;
-  font-weight: 600;
-}
-
-.view-toggle {
-  display: flex;
-  background-color: rgba(0, 0, 0, 0.05);
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.toggle-btn {
+.header-logo {
   display: flex;
   align-items: center;
-  padding: 8px 16px;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #059669);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.logo-text {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 1px;
+}
+
+/* 内容区域 */
+.jotting-feed {
+  max-width: 680px;
+  margin: 0 auto;
+  min-height: 300px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.empty-text {
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin: 0 0 16px;
+}
+
+.publish-btn {
+  padding: 8px 20px;
+  background: var(--accent);
+  color: #fff;
   border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #666;
+  border-radius: 20px;
   font-size: 14px;
   cursor: pointer;
   transition: all 0.3s;
 }
 
-.toggle-btn:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+.publish-btn:hover {
+  background: var(--accent-hover);
 }
 
-.toggle-btn.active {
-  background-color: #2c3e50;
-  color: #fff;
-}
-
-.content-area {
-  min-height: 400px;
-}
-
-.empty-state {
-  margin: 60px 0;
-  text-align: center;
-}
-
-.error-text {
-  color: #e74c3c;
-  margin-top: 16px;
-}
-
-.empty-hint {
-  color: #999;
-  margin-top: 16px;
-}
-
-/* 合集模式样式 */
-.album-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-.album-card {
-  background: linear-gradient(145deg, #ffffff, #f5f5f5);
+/* 信息流列表 */
+.feed-list {
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-  cursor: pointer;
 }
 
-.album-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+.feed-item {
+  padding: 0;
 }
 
-.album-cover {
-  position: relative;
-  width: 100%;
-  height: 200px;
-  overflow: hidden;
+.feed-main {
+  display: flex;
+  gap: 14px;
+  padding: 20px 24px;
 }
 
-.cover-img {
-  width: 100%;
-  height: 100%;
+/* 头像 */
+.feed-avatar {
+  flex-shrink: 0;
+}
+
+.avatar-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  border: 2px solid var(--border-color);
 }
 
-.album-card:hover .cover-img {
-  transform: scale(1.05);
-}
-
-.cover-placeholder {
-  width: 100%;
-  height: 100%;
+.avatar-placeholder {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--bg-hover);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f8f9fa;
+  color: var(--text-muted);
+  border: 2px solid var(--border-color);
 }
 
-.album-photo-count {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  background-color: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-}
-
-.album-info {
-  padding: 16px;
-}
-
-.album-name {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #2c3e50;
-}
-
-.album-date {
-  margin: 0;
-  font-size: 13px;
-  color: #95a5a6;
-}
-
-/* 时间轴模式样式 */
-.timeline-container {
-  padding: 20px 0;
-}
-
-.timeline-group {
-  margin-bottom: 40px;
-}
-
-.timeline-date-divider {
-  display: flex;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.date-line {
+/* 右侧内容 */
+.feed-content {
   flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ddd, transparent);
+  min-width: 0;
 }
 
-.date-badge {
+/* 用户名和徽章 */
+.feed-user {
   display: flex;
   align-items: center;
-  padding: 8px 20px;
-  background: linear-gradient(135deg, #2c3e50, #34495e);
-  color: #fff;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0 20px;
-  box-shadow: 0 4px 15px rgba(44, 62, 80, 0.3);
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
-.timeline-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+.user-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.user-tag {
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(16, 185, 129, 0.12);
+  padding: 1px 8px;
+  border-radius: 10px;
+}
+
+/* 文字内容 */
+.feed-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+  word-break: break-word;
+}
+
+/* 图片 */
+.feed-images {
+  margin-bottom: 10px;
+}
+
+.feed-image {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  display: block;
+}
+
+.feed-image:hover {
+  opacity: 0.9;
+}
+
+/* 底部 */
+.feed-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.feed-date {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.feed-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.action-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+/* 分隔线 */
+.feed-divider {
+  border-bottom: 1px dashed var(--border-color);
+  margin: 0 24px;
+}
+
+.feed-item:last-child .feed-divider {
+  display: none;
+}
+
+/* 悬浮发布按钮 */
+.fab-btn {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+  transition: all 0.3s;
+  z-index: 100;
+}
+
+.fab-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+}
+
+.fab-btn:active {
+  transform: scale(0.95);
+}
+
+/* 上传弹窗 */
+.upload-content {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
-.timeline-photo-item {
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.photo-wrapper {
-  position: relative;
+.caption-input {
   width: 100%;
-  height: 180px;
+  padding: 12px 14px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.timeline-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.timeline-photo-item:hover .timeline-photo {
-  transform: scale(1.08);
-}
-
-.photo-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 12px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.timeline-photo-item:hover .photo-overlay {
-  opacity: 1;
-}
-
-.photo-caption {
-  margin: 0;
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.photo-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 4px;
-}
-
-.album-tag {
-  background-color: #3498db;
-  color: #fff;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-}
-
-.photo-shoot-time {
-  font-size: 12px;
-  color: #95a5a6;
-}
-
-/* 相册详情弹窗样式 */
-.album-detail {
-  padding: 10px;
-}
-
-.detail-header {
-  display: flex;
-  gap: 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #eee;
-  margin-bottom: 20px;
-}
-
-.detail-cover {
-  width: 120px;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-.detail-info h3 {
-  margin: 0 0 10px 0;
-  font-size: 20px;
-}
-
-.detail-info p {
-  margin: 5px 0;
-  color: #666;
+  color: var(--text-primary);
   font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
 }
 
-.detail-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+.caption-input:focus {
+  border-color: var(--accent);
+}
+
+.caption-input::placeholder {
+  color: var(--text-muted);
+}
+
+.upload-meta {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 
-.detail-photo-item {
-  cursor: pointer;
+.meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.detail-photo {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 6px;
-  transition: transform 0.3s;
-}
-
-.detail-photo-item:hover .detail-photo {
-  transform: scale(1.05);
-}
-
-.detail-photo-caption {
-  margin: 6px 0 0 0;
+.meta-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-secondary);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 70px;
 }
 
-/* 照片预览弹窗样式 */
-.photo-preview {
-  text-align: center;
-}
-
-.preview-img {
-  max-width: 100%;
-  max-height: 500px;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-}
-
-.preview-info {
-  margin-top: 20px;
-}
-
-.preview-info h4 {
-  margin: 0 0 10px 0;
-  font-size: 18px;
-  color: #2c3e50;
-}
-
-.preview-info p {
-  margin: 5px 0;
-  color: #666;
-  font-size: 14px;
-}
-
-/* 响应式设计 */
+/* 响应式 */
 @media (max-width: 768px) {
-  .life-page {
+  .jotting-page {
+    padding: 12px;
+  }
+
+  .jotting-header {
+    margin-bottom: 16px;
+  }
+
+  .feed-main {
     padding: 16px;
-    margin: 10px;
-  }
-  
-  .header {
-    flex-direction: column;
-    gap: 16px;
-    align-items: stretch;
-  }
-  
-  .view-toggle {
-    justify-content: center;
-  }
-  
-  .toggle-btn {
-    padding: 10px 14px;
-    font-size: 13px;
-  }
-  
-  .album-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
   }
-  
-  .album-cover {
-    height: 150px;
+
+  .avatar-img,
+  .avatar-placeholder {
+    width: 36px;
+    height: 36px;
   }
-  
-  .timeline-photo-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 10px;
+
+  .feed-divider {
+    margin: 0 16px;
   }
-  
-  .photo-wrapper {
-    height: 140px;
+
+  .feed-image {
+    max-width: 100%;
   }
-  
-  .date-badge {
-    padding: 6px 12px;
-    font-size: 12px;
-    margin: 0 10px;
+
+  .fab-btn {
+    bottom: 24px;
+    right: 24px;
+    width: 48px;
+    height: 48px;
   }
-  
-  .detail-header {
+
+  .meta-row {
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  
-  .detail-photo-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 10px;
-  }
-  
-  .detail-photo {
-    height: 100px;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 </style>

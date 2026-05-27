@@ -1,208 +1,140 @@
 <template>
-  <div class="music-player" :class="{ 'is-playing': isPlaying, 'expanded': isExpanded }">
-    <!-- 播放器主体 -->
-    <div class="player-container" @click="toggleExpand">
-      <!-- 左侧：专辑封面和信息 -->
-      <div class="song-info">
-        <div class="album-cover">
-          <img
-            v-if="currentSong.cover"
-            :src="currentSong.cover"
-            :alt="currentSong.title"
-            class="cover-image"
-          />
-          <div v-else class="cover-placeholder">
-            <el-icon><Headset /></el-icon>
+  <div class="music-player">
+    <!-- 空状态 -->
+    <div v-if="playlist.length === 0" class="empty-state">
+      <div class="empty-disc">
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+      </div>
+      <p class="empty-text">暂无歌曲</p>
+      <p class="empty-hint">请在后台添加播放列表</p>
+    </div>
+
+    <!-- 播放器内容 -->
+    <template v-else>
+      <!-- 唱片区域 -->
+      <div class="disc-container" :class="{ spinning: isPlaying }">
+        <div class="disc">
+          <div class="disc-inner">
+            <img
+              v-if="currentSong.cover"
+              :src="currentSong.cover"
+              :alt="currentSong.title"
+              class="cover-image"
+            />
+            <div v-else class="cover-placeholder">
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+              </svg>
+            </div>
           </div>
         </div>
-        <div class="song-details">
-          <div class="song-title">{{ currentSong.title }}</div>
-          <div class="song-artist">{{ currentSong.artist }}</div>
+        <!-- 唱针 -->
+        <div class="tonearm" :class="{ playing: isPlaying }">
+          <div class="tonearm-base"></div>
+          <div class="tonearm-arm"></div>
         </div>
       </div>
 
-      <!-- 中间：进度条（展开时显示） -->
-      <div class="progress-control" v-if="isExpanded">
-        <div class="time-display">
-          <span>{{ formatTime(currentTime) }}</span>
-        </div>
-        <div class="progress-bar" @click.stop="seekTo">
+      <!-- 歌曲信息 -->
+      <div class="song-info">
+        <div class="song-title">{{ currentSong.title }}</div>
+        <div class="song-artist">{{ currentSong.artist }}</div>
+      </div>
+
+      <!-- 进度条 -->
+      <div class="progress-section">
+        <span class="time">{{ formatTime(currentTime) }}</span>
+        <div class="progress-bar" @click="seekTo">
           <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
         </div>
-        <div class="time-display">
-          <span>{{ formatTime(duration) }}</span>
-        </div>
+        <span class="time">{{ formatTime(duration) }}</span>
       </div>
 
-      <!-- 右侧：控制按钮 -->
-      <div class="control-buttons" @click.stop>
-        <!-- 音量控制（展开时显示） -->
-        <div class="volume-control" v-if="isExpanded">
-          <el-button circle size="small" @click="toggleMute" class="control-btn">
-            <el-icon v-if="!isMuted"><Unlock /></el-icon>
-            <el-icon v-else><Mute /></el-icon>
-          </el-button>
-        </div>
-
-        <!-- 播放控制 -->
-        <div class="play-controls">
-          <el-button circle size="small" @click="prevSong" class="control-btn">
-            <el-icon><VideoPlay /></el-icon>
-          </el-button>
-          <el-button
-            circle
-            size="default"
-            @click="togglePlay"
-            class="control-btn play-btn"
-          >
-            <el-icon v-if="isPlaying"><VideoPause /></el-icon>
-            <el-icon v-else><VideoPlay /></el-icon>
-          </el-button>
-          <el-button circle size="small" @click="nextSong" class="control-btn">
-            <el-icon><VideoPlay /></el-icon>
-          </el-button>
-        </div>
-
-        <!-- 播放模式（展开时显示） -->
-        <div class="mode-controls" v-if="isExpanded">
-          <el-button
-            circle
-            size="small"
-            @click="togglePlayMode"
-            class="control-btn"
-            :class="{ active: playMode !== 'sequence' }"
-          >
-            <el-icon v-if="playMode === 'shuffle'"><RefreshRight /></el-icon>
-            <el-icon v-else-if="playMode === 'repeat-one'"><RefreshLeft /></el-icon>
-            <el-icon v-else><Sort /></el-icon>
-          </el-button>
-        </div>
-
-        <!-- 展开/收起按钮 -->
-        <el-button circle size="small" @click="toggleExpand" class="control-btn expand-btn">
-          <el-icon :class="{ 'rotated': isExpanded }"><ArrowUp /></el-icon>
-        </el-button>
+      <!-- 控制按钮 -->
+      <div class="controls">
+        <button class="control-btn" @click="prevSong">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+          </svg>
+        </button>
+        <button class="control-btn play-btn" @click="togglePlay">
+          <svg v-if="isPlaying" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+          <svg v-else viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+        <button class="control-btn" @click="nextSong">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+          </svg>
+        </button>
       </div>
-    </div>
 
-    <!-- 播放列表面板（展开时显示） -->
-    <div class="playlist-panel" v-if="isExpanded && showPlaylist">
-      <div class="playlist-header">
-        <span>播放列表 ({{ playlist.length }})</span>
-        <el-button text @click="showPlaylist = false">
-          <el-icon><Close /></el-icon>
-        </el-button>
-      </div>
-      <div class="playlist-items">
-        <div
-          v-for="(song, index) in playlist"
-          :key="song.id"
-          class="playlist-item"
-          :class="{ active: index === currentSongIndex }"
-          @click="playSong(index)"
-        >
-          <div class="item-index">{{ index + 1 }}</div>
-          <div class="item-info">
-            <div class="item-title">{{ song.title }}</div>
-            <div class="item-artist">{{ song.artist }}</div>
-          </div>
-          <div class="item-duration">{{ song.duration || '--:--' }}</div>
+      <!-- 音量控制 -->
+      <div class="volume-section">
+        <button class="control-btn small" @click="toggleMute">
+          <svg v-if="!isMuted" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+          </svg>
+          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+          </svg>
+        </button>
+        <div class="volume-bar" @click="setVolume">
+          <div class="volume-fill" :style="{ width: (volume * 100) + '%' }"></div>
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import {
-  VideoPlay,
-  VideoPause,
-  RefreshRight,
-  RefreshLeft,
-  Sort,
-  Close,
-  Headset,
-  ArrowUp,
-  Mute,
-  Unlock
-} from '@element-plus/icons-vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 
-// 播放列表数据
-const playlist = ref([
-  {
-    id: 1,
-    title: '夜空中最亮的星',
-    artist: '逃跑计划',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    cover: '',
-    duration: '4:12'
-  },
-  {
-    id: 2,
-    title: '平凡之路',
-    artist: '朴树',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-    cover: '',
-    duration: '4:35'
-  },
-  {
-    id: 3,
-    title: '海阔天空',
-    artist: 'Beyond',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
-    cover: '',
-    duration: '5:23'
-  },
-  {
-    id: 4,
-    title: '光年之外',
-    artist: '邓紫棋',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
-    cover: '',
-    duration: '3:55'
-  },
-  {
-    id: 5,
-    title: '起风了',
-    artist: '买辣椒也用券',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
-    cover: '',
-    duration: '5:12'
+const props = defineProps({
+  songs: {
+    type: Array,
+    default: () => []
   }
-])
+})
 
-// 播放器状态
+const playlist = ref([])
+
 const currentSongIndex = ref(0)
 const isPlaying = ref(false)
-const isExpanded = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
 const volume = ref(0.7)
 const isMuted = ref(false)
-const playMode = ref('sequence') // sequence, shuffle, repeat-one
-const showPlaylist = ref(false)
 
-// 音频对象
 let audio = null
 
-// 当前歌曲
 const currentSong = computed(() => {
   return playlist.value[currentSongIndex.value] || {
-    title: '选择一首歌曲',
-    artist: '未知歌手',
+    title: '暂无歌曲',
+    artist: '请添加播放列表',
     url: '',
     cover: ''
   }
 })
 
-// 进度百分比
+watch(() => props.songs, (newSongs) => {
+  playlist.value = newSongs || []
+  currentSongIndex.value = 0
+  if (audio && playlist.value.length > 0) {
+    loadSong(0)
+  }
+}, { immediate: true, deep: true })
+
 const progressPercent = computed(() => {
   if (duration.value === 0) return 0
   return (currentTime.value / duration.value) * 100
 })
 
-// 初始化音频
 const initAudio = () => {
   audio = new Audio()
   audio.volume = volume.value
@@ -216,16 +148,13 @@ const initAudio = () => {
   })
 
   audio.addEventListener('ended', () => {
-    handleSongEnd()
-  })
-
-  audio.addEventListener('error', (e) => {
-    console.error('音频加载失败:', e)
+    nextSong()
   })
 }
 
-// 播放/暂停
 const togglePlay = () => {
+  if (playlist.value.length === 0) return
+
   if (!audio.src) {
     loadSong(currentSongIndex.value)
   }
@@ -234,80 +163,35 @@ const togglePlay = () => {
     audio.pause()
     isPlaying.value = false
   } else {
-    audio.play().catch(e => {
-      console.error('播放失败:', e)
-    })
+    audio.play().catch(e => console.error('播放失败:', e))
     isPlaying.value = true
   }
 }
 
-// 加载歌曲
 const loadSong = (index) => {
   if (index < 0 || index >= playlist.value.length) return
-
   currentSongIndex.value = index
   const song = playlist.value[index]
-
   if (audio) {
     audio.src = song.url
     audio.load()
-
-    if (isPlaying.value) {
-      audio.play().catch(e => {
-        console.error('播放失败:', e)
-      })
-    }
   }
 }
 
-// 播放指定歌曲
-const playSong = (index) => {
-  loadSong(index)
-  isPlaying.value = true
-  audio.play().catch(e => {
-    console.error('播放失败:', e)
-  })
-}
-
-// 上一首
 const prevSong = () => {
   let newIndex = currentSongIndex.value - 1
-  if (newIndex < 0) {
-    newIndex = playlist.value.length - 1
-  }
+  if (newIndex < 0) newIndex = playlist.value.length - 1
   loadSong(newIndex)
-  if (isPlaying.value) {
-    audio.play()
-  }
+  if (isPlaying.value) audio.play()
 }
 
-// 下一首
 const nextSong = () => {
   let newIndex = currentSongIndex.value + 1
-  if (newIndex >= playlist.value.length) {
-    newIndex = 0
-  }
+  if (newIndex >= playlist.value.length) newIndex = 0
   loadSong(newIndex)
-  if (isPlaying.value) {
-    audio.play()
-  }
+  if (isPlaying.value) audio.play()
 }
 
-// 歌曲结束处理
-const handleSongEnd = () => {
-  if (playMode.value === 'repeat-one') {
-    audio.currentTime = 0
-    audio.play()
-  } else if (playMode.value === 'shuffle') {
-    const randomIndex = Math.floor(Math.random() * playlist.value.length)
-    loadSong(randomIndex)
-    audio.play()
-  } else {
-    nextSong()
-  }
-}
-
-// 跳转到指定位置
 const seekTo = (event) => {
   const bar = event.currentTarget
   const rect = bar.getBoundingClientRect()
@@ -317,15 +201,15 @@ const seekTo = (event) => {
   }
 }
 
-// 更新音量
-const updateVolume = (value) => {
-  if (audio) {
-    audio.volume = value
-    isMuted.value = value === 0
-  }
+const setVolume = (event) => {
+  const bar = event.currentTarget
+  const rect = bar.getBoundingClientRect()
+  const percent = (event.clientX - rect.left) / rect.width
+  volume.value = Math.max(0, Math.min(1, percent))
+  if (audio) audio.volume = volume.value
+  isMuted.value = volume.value === 0
 }
 
-// 静音切换
 const toggleMute = () => {
   if (isMuted.value) {
     audio.volume = volume.value || 0.7
@@ -336,19 +220,6 @@ const toggleMute = () => {
   }
 }
 
-// 切换播放模式
-const togglePlayMode = () => {
-  const modes = ['sequence', 'shuffle', 'repeat-one']
-  const currentIndex = modes.indexOf(playMode.value)
-  playMode.value = modes[(currentIndex + 1) % modes.length]
-}
-
-// 切换展开/收起
-const toggleExpand = () => {
-  isExpanded.value = !isExpanded.value
-}
-
-// 格式化时间
 const formatTime = (seconds) => {
   if (!seconds || isNaN(seconds)) return '0:00'
   const mins = Math.floor(seconds / 60)
@@ -356,10 +227,7 @@ const formatTime = (seconds) => {
   return `${mins}:${secs.toString().padStart(2, '0')}`
 }
 
-// 生命周期
-onMounted(() => {
-  initAudio()
-})
+onMounted(() => initAudio())
 
 onUnmounted(() => {
   if (audio) {
@@ -371,64 +239,52 @@ onUnmounted(() => {
 
 <style scoped>
 .music-player {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-  cursor: pointer;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
-.music-player.expanded {
-  bottom: 0;
-  right: 0;
-  left: 0;
-  border-radius: 0;
-  cursor: default;
+/* 唱片容器 */
+.disc-container {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 12px;
 }
 
-.player-container {
+.disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #1a1a1a 0%, #0d0d0d 50%, #1a1a1a 100%);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5),
+              inset 0 0 30px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 15px;
-  gap: 12px;
-  min-width: 280px;
+  justify-content: center;
+  animation: none;
 }
 
-/* 紧凑模式 */
-.music-player:not(.expanded) .player-container {
-  padding: 8px 12px;
-  min-width: 200px;
+.disc-container.spinning .disc {
+  animation: spin 8s linear infinite;
 }
 
-/* 左侧歌曲信息 */
-.song-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-.album-cover {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
+.disc-inner {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-}
-
-.music-player.expanded .album-cover {
-  width: 56px;
-  height: 56px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
 }
 
 .cover-image {
@@ -440,250 +296,215 @@ onUnmounted(() => {
 .cover-placeholder {
   width: 100%;
   height: 100%;
+  background: linear-gradient(135deg, #333, #1a1a1a);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 20px;
+  color: rgba(255, 255, 255, 0.3);
 }
 
-.song-details {
-  overflow: hidden;
-  min-width: 0;
+/* 唱针 */
+.tonearm {
+  position: absolute;
+  top: -10px;
+  right: -30px;
+  width: 60px;
+  height: 80px;
+  transform-origin: top right;
+  transition: transform 0.5s ease;
+  transform: rotate(-25deg);
+}
+
+.tonearm.playing {
+  transform: rotate(0deg);
+}
+
+.tonearm-base {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  background: #666;
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.tonearm-arm {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 4px;
+  height: 60px;
+  background: linear-gradient(to bottom, #888, #666);
+  border-radius: 2px;
+  transform-origin: top center;
+  transform: rotate(30deg);
+}
+
+.tonearm-arm::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -3px;
+  width: 10px;
+  height: 10px;
+  background: #555;
+  border-radius: 50%;
+}
+
+/* 歌曲信息 */
+.song-info {
+  text-align: center;
+  margin-bottom: 8px;
 }
 
 .song-title {
-  color: #333;
   font-size: 14px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #fff;
+  margin-bottom: 2px;
 }
 
 .song-artist {
-  color: #666;
   font-size: 12px;
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.6);
 }
 
-/* 中间进度控制 */
-.progress-control {
+/* 进度条 */
+.progress-section {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
-  max-width: 400px;
+  width: 100%;
+  margin-bottom: 12px;
 }
 
-.time-display {
-  color: #666;
+.time {
   font-size: 11px;
-  min-width: 36px;
-  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+  min-width: 35px;
 }
 
 .progress-bar {
   flex: 1;
-  height: 4px;
-  background: #e0e0e0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 2px;
   cursor: pointer;
   position: relative;
-  transition: height 0.2s;
 }
 
 .progress-bar:hover {
-  height: 6px;
+  height: 5px;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, #667eea, #764ba2);
   border-radius: 2px;
-  transition: width 0.1s;
 }
 
-/* 右侧控制按钮 */
-.control-buttons {
+/* 控制按钮 */
+.controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 16px;
+  margin-bottom: 8px;
 }
 
 .control-btn {
-  background: transparent;
+  background: none;
   border: none;
-  color: #666;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.2s;
 }
 
 .control-btn:hover {
-  background: rgba(102, 126, 234, 0.1);
-  color: #667eea;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.control-btn.active {
-  color: #667eea;
+.control-btn.small {
+  padding: 4px;
 }
 
 .play-btn {
-  background: #667eea;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
   color: #fff;
-  font-size: 18px;
 }
 
 .play-btn:hover {
-  background: #5a6fd6;
-  color: #fff;
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #5a6fd6, #6a4192);
 }
 
-.expand-btn {
-  margin-left: 4px;
-}
-
-.expand-btn .el-icon {
-  transition: transform 0.3s;
-}
-
-.expand-btn .el-icon.rotated {
-  transform: rotate(180deg);
-}
-
-/* 播放列表面板 */
-.playlist-panel {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  width: 320px;
-  max-height: 300px;
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(20px);
-  border-radius: 12px 12px 0 0;
-  overflow: hidden;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
-}
-
-.playlist-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
-  color: #333;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.playlist-items {
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.playlist-item {
+/* 音量控制 */
+.volume-section {
   display: flex;
   align-items: center;
-  padding: 10px 16px;
-  cursor: pointer;
-  transition: background 0.2s;
+  gap: 8px;
+  width: 100%;
+  max-width: 120px;
 }
 
-.playlist-item:hover {
-  background: rgba(102, 126, 234, 0.05);
-}
-
-.playlist-item.active {
-  background: rgba(102, 126, 234, 0.1);
-}
-
-.item-index {
-  width: 24px;
-  color: #999;
-  font-size: 12px;
-}
-
-.item-info {
+.volume-bar {
   flex: 1;
-  overflow: hidden;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  cursor: pointer;
 }
 
-.item-title {
-  color: #333;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.volume-bar:hover {
+  height: 5px;
 }
 
-.item-artist {
-  color: #999;
-  font-size: 11px;
-  margin-top: 2px;
+.volume-fill {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 2px;
 }
 
-.item-duration {
-  color: #999;
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.empty-disc {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #1a1a1a 0%, #0d0d0d 50%, #1a1a1a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.2);
+  margin-bottom: 12px;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 4px 0;
+}
+
+.empty-hint {
   font-size: 12px;
-  margin-left: 12px;
-}
-
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .music-player {
-    bottom: 10px;
-    right: 10px;
-    left: 10px;
-  }
-
-  .music-player.expanded {
-    bottom: 0;
-    right: 0;
-    left: 0;
-  }
-
-  .player-container {
-    padding: 6px 10px;
-    gap: 8px;
-    min-width: auto;
-  }
-
-  .album-cover {
-    width: 36px;
-    height: 36px;
-  }
-
-  .music-player.expanded .album-cover {
-    width: 44px;
-    height: 44px;
-  }
-
-  .song-title {
-    font-size: 13px;
-  }
-
-  .song-artist {
-    font-size: 11px;
-  }
-
-  .control-buttons {
-    gap: 4px;
-  }
-
-  .control-btn {
-    font-size: 14px;
-  }
-
-  .play-btn {
-    font-size: 16px;
-  }
-
-  .playlist-panel {
-    width: calc(100% - 20px);
-    right: 10px;
-  }
+  color: rgba(255, 255, 255, 0.3);
+  margin: 0;
 }
 </style>

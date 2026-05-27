@@ -1,6 +1,5 @@
 package com.chuchen.blog.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.chuchen.blog.common.Result;
 import com.chuchen.blog.entity.Comment;
 import com.chuchen.blog.entity.Post;
@@ -171,7 +170,7 @@ class CommentServiceTest {
         });
         SiteConfig config = new SiteConfig();
         config.setConfigValue("admin@test.com");
-        when(siteConfigMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(config);
+        when(siteConfigMapper.selectOne(isNull())).thenReturn(config);
 
         commentService.createComment(1L, 1L, "用户", "u@test.com", "内容", false, true, null);
 

@@ -5,11 +5,13 @@ import com.chuchen.blog.service.ISysConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController("adminConfigController")
 @RequestMapping("/api/admin/config")
 @Tag(name = "Config", description = "配置管理")
+@PreAuthorize("hasRole('ADMIN')")
 public class ConfigController {
 
     @Autowired

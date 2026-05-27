@@ -100,6 +100,26 @@
             <el-icon class="admin-sidebar__link-icon"><Link /></el-icon>
             <span>友链管理</span>
           </router-link>
+
+          <router-link
+            to="/admin/music"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
+            @click="closeSidebarOnMobile"
+          >
+            <el-icon class="admin-sidebar__link-icon"><Headset /></el-icon>
+            <span>音乐管理</span>
+          </router-link>
+
+          <router-link
+            to="/admin/todo"
+            class="admin-sidebar__link"
+            active-class="admin-sidebar__link--active"
+            @click="closeSidebarOnMobile"
+          >
+            <el-icon class="admin-sidebar__link-icon"><Finished /></el-icon>
+            <span>待办管理</span>
+          </router-link>
         </nav>
       </div>
 
@@ -172,7 +192,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { HomeFilled, Document, Picture, Setting, ArrowDown, User, UserFilled, Message, Link, Menu } from '@element-plus/icons-vue'
+import { HomeFilled, Document, Picture, Setting, ArrowDown, User, UserFilled, Message, Link, Menu, Headset, Finished } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()

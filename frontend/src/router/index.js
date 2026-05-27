@@ -157,6 +157,18 @@ const routes = [
         name: 'AdminLinks',
         component: () => import('@/views/admin/AdminLinks.vue'),
         meta: { title: '友链管理' }
+      },
+      {
+        path: 'music',
+        name: 'AdminMusic',
+        component: () => import('@/views/admin/MusicManage.vue'),
+        meta: { title: '音乐管理' }
+      },
+      {
+        path: 'todo',
+        name: 'AdminTodo',
+        component: () => import('@/views/admin/TodoManage.vue'),
+        meta: { title: '待办管理' }
       }
     ]
   }
