@@ -12,6 +12,20 @@
           </div>
           <span class="logo-text">碎碎念</span>
         </div>
+        <div class="header-actions">
+          <button
+            class="mode-btn"
+            :class="{ active: leafMode }"
+            @click="toggleLeafMode"
+            :title="leafMode ? '退出落叶模式' : '落叶模式'"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 22v-7"></path>
+              <path d="M12 15C12 15 4 14 4 8c0-3 2-5 4-5 1 0 2.5.5 4 3"></path>
+              <path d="M12 15c0 0 8-1 8-7 0-3-2-5-4-5-1 0-2.5.5-4 3"></path>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- 内容区域 -->
@@ -109,6 +123,18 @@
         </svg>
       </button>
 
+      <!-- 落叶模式覆盖层 -->
+      <div v-if="leafMode" class="leaf-overlay" ref="leafOverlay">
+        <canvas ref="leafCanvas"></canvas>
+        <button class="exit-leaf-btn" @click="toggleLeafMode">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          退出落叶
+        </button>
+      </div>
+
       <!-- 上传随记弹窗 -->
       <el-dialog
         title="发布随记"
@@ -190,7 +216,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus, User } from '@element-plus/icons-vue'
@@ -215,6 +241,13 @@ const loading = ref(false)
 const error = ref('')
 const showUploadModal = ref(false)
 const uploading = ref(false)
+const leafMode = ref(false)
+const leafOverlay = ref(null)
+const leafCanvas = ref(null)
+let leafAnimationId = null
+let leaves = []
+let mousePos = { x: 0, y: 0 }
+let images = []
 
 // 上传相关
 const uploadRef = ref(null)
@@ -239,6 +272,11 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+})
+
+// 组件卸载时清理
+onUnmounted(() => {
+  stopLeafMode()
 })
 
 // 获取用户信息
@@ -278,6 +316,236 @@ function sharePhoto(photo) {
     navigator.clipboard.writeText(url)
     ElMessage.success('链接已复制')
   }
+}
+
+// 落叶模式
+function toggleLeafMode() {
+  leafMode.value = !leafMode.value
+  if (leafMode.value) {
+    nextTick(() => initLeafMode())
+  } else {
+    stopLeafMode()
+  }
+}
+
+function initLeafMode() {
+  const canvas = leafCanvas.value
+  if (!canvas) return
+
+  canvas.width = window.innerWidth
+  canvas.height = window.innerHeight
+
+  const ctx = canvas.getContext('2d')
+
+  // 收集所有图片
+  images = photoStore.photos.filter(p => p.url).map(p => ({
+    id: p.id,
+    src: getImageUrl(p.url, 'preview'),
+    caption: p.caption || p.name || '照片'
+  }))
+
+  // 初始化落叶
+  leaves = []
+  for (let i = 0; i < Math.min(images.length, 20); i++) {
+    leaves.push(createLeaf(images[i], canvas.width, canvas.height, true))
+  }
+
+  // 鼠标监听
+  canvas.addEventListener('mousemove', handleMouseMove)
+  canvas.addEventListener('click', handleLeafClick)
+  window.addEventListener('resize', handleResize)
+
+  // 开始动画
+  animateLeaves(ctx, canvas)
+}
+
+function createLeaf(image, canvasW, canvasH, randomY = false) {
+  const size = 100 + Math.random() * 80
+  // 预加载图片
+  const img = new Image()
+  img.src = image.src
+  return {
+    x: Math.random() * canvasW,
+    y: randomY ? Math.random() * canvasH : -size,
+    size,
+    rotation: Math.random() * 360,
+    rotationSpeed: (Math.random() - 0.5) * 1.5,
+    speedX: (Math.random() - 0.5) * 0.6,
+    speedY: 0.5 + Math.random() * 0.8,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.015 + Math.random() * 0.015,
+    wobbleAmount: 30 + Math.random() * 40,
+    opacity: 0.75 + Math.random() * 0.25,
+    image,
+    img,
+    hovered: false,
+    hoverTimer: 0,
+    pushX: 0,
+    pushY: 0
+  }
+}
+
+function handleMouseMove(e) {
+  mousePos.x = e.clientX
+  mousePos.y = e.clientY
+
+  // 检测悬停
+  leaves.forEach(leaf => {
+    const dx = leaf.x - mousePos.x
+    const dy = leaf.y - mousePos.y
+    const dist = Math.sqrt(dx * dx + dy * dy)
+    const hitRadius = leaf.size * 0.6
+
+    if (dist < hitRadius) {
+      if (!leaf.hovered) {
+        leaf.hovered = true
+        leaf.hoverTimer = 0
+        // 轻微推开，力度小很多
+        const pushForce = Math.max(0, (hitRadius - dist) / hitRadius) * 5
+        leaf.pushX = (dx / dist) * pushForce
+        leaf.pushY = (dy / dist) * pushForce * 0.5
+      }
+      // 持续悬停时，跟随鼠标轻微漂移
+      leaf.hoverTimer++
+      if (leaf.hoverTimer > 20) {
+        leaf.pushX += (mousePos.x + 30 - leaf.x) * 0.01
+        leaf.pushY += (mousePos.y - leaf.y) * 0.005
+      }
+    } else {
+      leaf.hovered = false
+      leaf.hoverTimer = 0
+    }
+  })
+}
+
+function handleLeafClick(e) {
+  const clickX = e.clientX
+  const clickY = e.clientY
+
+  // 检测点击了哪个叶子
+  for (const leaf of leaves) {
+    const dx = leaf.x - clickX
+    const dy = leaf.y - clickY
+    const dist = Math.sqrt(dx * dx + dy * dy)
+
+    if (dist < leaf.size * 0.5) {
+      // 点击到了叶子，跳转到详情页
+      const photoId = leaf.image.id
+      leafMode.value = false
+      stopLeafMode()
+      router.push(`/photo/${photoId}`)
+      return
+    }
+  }
+}
+
+function handleResize() {
+  const canvas = leafCanvas.value
+  if (canvas) {
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+  }
+}
+
+function animateLeaves(ctx, canvas) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+  // 绘制半透明背景
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  leaves.forEach(leaf => {
+    // 更新摇摆
+    leaf.wobble += leaf.wobbleSpeed
+
+    // 应用推开力（逐渐衰减）
+    leaf.x += leaf.pushX
+    leaf.y += leaf.pushY
+    leaf.pushX *= 0.92
+    leaf.pushY *= 0.92
+
+    // 悬停时减速，非悬停时恢复正常速度
+    const speedMult = leaf.hovered ? 0.2 : 1
+
+    // 正常移动
+    leaf.x += (leaf.speedX + Math.sin(leaf.wobble) * 0.4) * speedMult
+    leaf.y += leaf.speedY * speedMult
+    leaf.rotation += leaf.rotationSpeed * speedMult
+
+    // 超出边界时重置
+    if (leaf.y > canvas.height + leaf.size) {
+      leaf.y = -leaf.size
+      leaf.x = Math.random() * canvas.width
+    }
+    if (leaf.x < -leaf.size) leaf.x = canvas.width + leaf.size
+    if (leaf.x > canvas.width + leaf.size) leaf.x = -leaf.size
+
+    // 绘制
+    ctx.save()
+    ctx.globalAlpha = leaf.opacity
+    ctx.translate(leaf.x, leaf.y)
+
+    // 悬停效果
+    if (leaf.hovered) {
+      // 渐进放大效果
+      const scale = 1 + Math.min(leaf.hoverTimer * 0.005, 0.2)
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.9)'
+      ctx.shadowBlur = 25
+      ctx.scale(scale, scale)
+      // 悬停时图片不旋转，文字可读
+      ctx.rotate(0)
+    } else {
+      ctx.rotate((leaf.rotation * Math.PI) / 180)
+    }
+
+    // 绘制图片
+    if (leaf.img.complete) {
+      // 圆角矩形裁剪
+      const radius = 8
+      ctx.beginPath()
+      ctx.roundRect(-leaf.size / 2, -leaf.size / 2, leaf.size, leaf.size, radius)
+      ctx.clip()
+      ctx.drawImage(leaf.img, -leaf.size / 2, -leaf.size / 2, leaf.size, leaf.size)
+
+      // 悬停时显示文字
+      if (leaf.hovered && leaf.hoverTimer > 15) {
+        const textAlpha = Math.min((leaf.hoverTimer - 15) / 20, 1)
+        ctx.globalAlpha = textAlpha
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)'
+        ctx.fillRect(-leaf.size / 2, leaf.size / 2 - 32, leaf.size, 32)
+        ctx.fillStyle = '#fff'
+        ctx.font = '13px -apple-system, sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        // 截断过长的文字
+        const maxLen = 12
+        const text = leaf.image.caption.length > maxLen
+          ? leaf.image.caption.slice(0, maxLen) + '...'
+          : leaf.image.caption
+        ctx.fillText(text, 0, leaf.size / 2 - 14)
+      }
+    }
+
+    ctx.restore()
+  })
+
+  leafAnimationId = requestAnimationFrame(() => animateLeaves(ctx, canvas))
+}
+
+function stopLeafMode() {
+  if (leafAnimationId) {
+    cancelAnimationFrame(leafAnimationId)
+    leafAnimationId = null
+  }
+
+  const canvas = leafCanvas.value
+  if (canvas) {
+    canvas.removeEventListener('mousemove', handleMouseMove)
+    canvas.removeEventListener('click', handleLeafClick)
+  }
+  window.removeEventListener('resize', handleResize)
+
+  leaves = []
 }
 
 // 上传相关
@@ -361,12 +629,47 @@ async function submitUpload() {
 .jotting-header {
   max-width: 680px;
   margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .header-logo {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mode-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+
+.mode-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mode-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
 }
 
 .logo-icon {
@@ -592,6 +895,45 @@ async function submitUpload() {
 
 .fab-btn:active {
   transform: scale(0.95);
+}
+
+/* 落叶模式覆盖层 */
+.leaf-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+}
+
+.leaf-overlay canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.exit-leaf-btn {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  color: #333;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  z-index: 1001;
+}
+
+.exit-leaf-btn:hover {
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* 上传弹窗 */
